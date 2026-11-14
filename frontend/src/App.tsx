@@ -267,6 +267,7 @@ function App() {
         <Carrito
           token={token}
           volver={() => navegar("inicio")}
+          abrirBiblioteca={abrirBiblioteca}
         />
       )}
 

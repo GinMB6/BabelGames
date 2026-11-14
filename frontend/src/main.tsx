@@ -8,6 +8,7 @@ import "./styles/detalle.css";
 import "./styles/auth.css";
 import "./styles/carrito.css";
 import "./styles/biblioteca.css";
+import "./styles/checkout.css";
 
 ReactDOM.createRoot(
   document.getElementById("root")!

@@ -1,0 +1,146 @@
+
+.checkout {
+  max-width: 1100px;
+  margin: 35px auto 60px;
+  color: #fff;
+}
+
+.checkout-encabezado {
+  margin-bottom: 30px;
+}
+
+.checkout-encabezado span {
+  color: #f87171;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.checkout-encabezado h2 {
+  margin: 12px 0;
+  font-size: 32px;
+}
+
+.checkout-encabezado p {
+  color: #aaa;
+}
+
+.checkout-distribucion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 25px;
+  align-items: start;
+}
+
+.checkout-formulario,
+.checkout-resumen {
+  background: #171717;
+  border: 1px solid #333;
+  border-radius: 14px;
+  padding: 30px;
+}
+
+.checkout-formulario h3,
+.checkout-resumen h3 {
+  margin: 0 0 25px;
+}
+
+.checkout-formulario label {
+  display: block;
+  margin: 18px 0 8px;
+  font-size: 13px;
+  color: #ddd;
+}
+
+.checkout-formulario input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #0e0e0e;
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.checkout-formulario input:focus {
+  border-color: #ef4444;
+}
+
+.checkout-campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.checkout-tarjetas-prueba {
+  margin-top: 25px;
+  padding: 18px;
+  border: 1px solid #444;
+  background: #232323;
+  border-radius: 10px;
+}
+
+.checkout-tarjetas-prueba strong {
+  font-size: 13px;
+}
+
+.checkout-tarjetas-prueba p {
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+.checkout-tarjetas-prueba p span {
+  color: #f87171;
+}
+
+.checkout-tarjetas-prueba small {
+  color: #aaa;
+  line-height: 1.6;
+}
+
+.checkout-error {
+  padding: 14px;
+  margin-top: 20px;
+  border: 1px solid #991b1b;
+  background: #450a0a;
+  color: #fecaca;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.checkout-resumen p {
+  color: #aaa;
+  line-height: 1.6;
+}
+
+.checkout-resumen p strong {
+  color: #fff;
+}
+
+.checkout-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 0;
+  margin: 22px 0;
+  border-top: 1px solid #444;
+  border-bottom: 1px solid #444;
+}
+
+.checkout-total strong {
+  color: #f87171;
+  font-size: 22px;
+}
+
+@media (max-width: 800px) {
+  .checkout-distribucion {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-formulario,
+  .checkout-resumen {
+    padding: 20px;
+  }
+}

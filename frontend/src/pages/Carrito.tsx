@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import Checkout from "./Checkout";
 
 interface Producto {
   id_videojuego: number;
@@ -12,20 +13,37 @@ interface Producto {
 interface Props {
   token: string;
   volver: () => void;
+  abrirBiblioteca: () => void;
 }
 
-function Carrito({ token, volver }: Props) {
+interface CompraRealizada {
+  id_compra: number;
+  total: number;
+  cantidad: number;
+}
+
+const API_URL = "http://127.0.0.1:5000/api";
+
+function Carrito({
+  token,
+  volver,
+  abrirBiblioteca
+}: Props) {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [total, setTotal] = useState(0);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [eliminando, setEliminando] = useState<number | null>(null);
+  const [mostrarCheckout, setMostrarCheckout] = useState(false);
+  const [compra, setCompra] = useState<CompraRealizada | null>(null);
 
   async function cargarCarrito(signal?: AbortSignal) {
     const respuesta = await fetch(
-      "http://127.0.0.1:5000/api/carrito",
+      `${API_URL}/carrito`,
       {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
         signal
       }
     );
@@ -33,11 +51,15 @@ function Carrito({ token, volver }: Props) {
     const datos = await respuesta.json();
 
     if (!respuesta.ok) {
-      throw new Error(datos.error || "Error al cargar el carrito");
+      throw new Error(
+        datos.error || "No se pudo cargar el carrito"
+      );
     }
 
-    setProductos(datos.productos);
-    setTotal(datos.total);
+    if (!signal?.aborted) {
+      setProductos(datos.productos);
+      setTotal(datos.total);
+    }
   }
 
   useEffect(() => {
@@ -46,7 +68,11 @@ function Carrito({ token, volver }: Props) {
     cargarCarrito(controlador.signal)
       .catch((err) => {
         if (!controlador.signal.aborted) {
-          setError(err.message);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Error al cargar carrito"
+          );
         }
       })
       .finally(() => {
@@ -59,57 +85,184 @@ function Carrito({ token, volver }: Props) {
   }, [token]);
 
   async function eliminar(id: number) {
+    if (eliminando !== null) return;
+
     setEliminando(id);
     setError("");
 
     try {
       const respuesta = await fetch(
-        `http://127.0.0.1:5000/api/carrito/${id}`,
+        `${API_URL}/carrito/${id}`,
         {
           method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` }
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
         }
       );
 
       const datos = await respuesta.json();
 
       if (!respuesta.ok) {
-        throw new Error(datos.error || "No se pudo eliminar");
+        throw new Error(
+          datos.error || "No se pudo eliminar"
+        );
       }
 
       await cargarCarrito();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Error al eliminar"
+      );
     } finally {
       setEliminando(null);
     }
   }
 
+  if (compra) {
+    return (
+      <main className="carrito-pagina">
+        <div className="compra-exitosa">
+          <div className="compra-exitosa-icono">
+            ✓
+          </div>
+
+          <h1>¡Pago de prueba aprobado!</h1>
+
+          <p>
+            Tu compra simulada se registró correctamente.
+            Los videojuegos están en tu biblioteca.
+          </p>
+
+          <div className="compra-comprobante">
+            <p>
+              <strong>N.º de compra:</strong>{" "}
+              {compra.id_compra}
+            </p>
+
+            <p>
+              <strong>Videojuegos:</strong>{" "}
+              {compra.cantidad}
+            </p>
+
+            <p>
+              <strong>Total simulado:</strong>{" "}
+              S/ {compra.total.toFixed(2)}
+            </p>
+
+            <p>
+              <strong>Medio de pago:</strong>{" "}
+              Tarjeta ficticia
+            </p>
+          </div>
+
+          <p className="compra-aclaracion">
+            Comprobante de demostración académica.
+            No representa un cobro real.
+          </p>
+
+          <button
+            type="button"
+            className="btn-confirmar-compra"
+            onClick={abrirBiblioteca}
+          >
+            🎮 Ir a mi biblioteca
+          </button>
+
+          <button
+            type="button"
+            className="btn-cancelar-compra"
+            onClick={volver}
+          >
+            Seguir explorando
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (mostrarCheckout) {
+    return (
+      <main className="carrito-pagina">
+        <Checkout
+          token={token}
+          total={total}
+          cantidad={productos.length}
+          cancelar={() => {
+            setMostrarCheckout(false);
+            setError("");
+            setCargando(true);
+
+            cargarCarrito()
+              .catch((err) => {
+                setError(
+                  err instanceof Error
+                    ? err.message
+                    : "Error al actualizar carrito"
+                );
+              })
+              .finally(() => setCargando(false));
+          }}
+          compraExitosa={(datos) => {
+            setCompra(datos);
+            setProductos([]);
+            setTotal(0);
+            setMostrarCheckout(false);
+          }}
+        />
+      </main>
+    );
+  }
+
   return (
     <main className="carrito-pagina">
-      <button className="detalle-volver" onClick={volver}>
+      <button
+        className="detalle-volver"
+        type="button"
+        onClick={volver}
+      >
         ← Seguir explorando
       </button>
 
       <h1>Mi carrito</h1>
+
       <p className="carrito-subtitulo">
         Tus próximas aventuras están aquí.
       </p>
 
-      {cargando && <p>Cargando carrito...</p>}
-      {error && <p className="auth-error">{error}</p>}
-
-      {!cargando && productos.length === 0 && !error && (
-        <div className="carrito-vacio">
-          <h2>Tu carrito está vacío 🛒</h2>
-          <p>Explora nuestro catálogo y agrega videojuegos.</p>
-          <button className="auth-enviar" onClick={volver}>
-            Explorar videojuegos
-          </button>
-        </div>
+      {cargando && (
+        <p className="estado">Cargando carrito...</p>
       )}
 
-      {productos.length > 0 && (
+      {error && (
+        <p className="auth-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {!cargando &&
+        !error &&
+        productos.length === 0 && (
+          <div className="carrito-vacio">
+            <h2>Tu carrito está vacío 🛒</h2>
+
+            <p>
+              Explora nuestro catálogo y agrega videojuegos.
+            </p>
+
+            <button
+              type="button"
+              className="auth-enviar"
+              onClick={volver}
+            >
+              Explorar videojuegos
+            </button>
+          </div>
+        )}
+
+      {!cargando && productos.length > 0 && (
         <div className="carrito-layout">
           <div className="carrito-productos">
             {productos.map((producto) => (
@@ -120,14 +273,17 @@ function Carrito({ token, volver }: Props) {
                 {producto.portada ? (
                   <img
                     src={producto.portada}
-                    alt={producto.nombre}
+                    alt={`Portada de ${producto.nombre}`}
                   />
                 ) : (
-                  <div className="carrito-sin-imagen">🎮</div>
+                  <div className="carrito-sin-imagen">
+                    🎮
+                  </div>
                 )}
 
                 <div className="carrito-info">
                   <h3>{producto.nombre}</h3>
+
                   <strong>
                     {producto.es_gratuito
                       ? "GRATIS"
@@ -136,9 +292,12 @@ function Carrito({ token, volver }: Props) {
                 </div>
 
                 <button
+                  type="button"
                   className="carrito-eliminar"
                   disabled={eliminando !== null}
-                  onClick={() => eliminar(producto.id_videojuego)}
+                  onClick={() =>
+                    eliminar(producto.id_videojuego)
+                  }
                 >
                   {eliminando === producto.id_videojuego
                     ? "Eliminando..."
@@ -150,14 +309,35 @@ function Carrito({ token, volver }: Props) {
 
           <aside className="carrito-resumen">
             <h2>Resumen</h2>
-            <p>{productos.length} videojuegos</p>
+
+            <p>
+              {productos.length} videojuegos
+            </p>
+
             <div className="carrito-total">
               <span>Total</span>
-              <strong>S/ {total.toFixed(2)}</strong>
+
+              <strong>
+                S/ {total.toFixed(2)}
+              </strong>
             </div>
+
             <p className="carrito-aviso">
-              El proceso de compra estará disponible próximamente.
+              Pago simulado exclusivamente con
+              tarjetas ficticias de prueba.
             </p>
+
+            <button
+              type="button"
+              className="btn-confirmar-compra"
+              disabled={eliminando !== null}
+              onClick={() => {
+                setError("");
+                setMostrarCheckout(true);
+              }}
+            >
+              💳 Proceder al pago
+            </button>
           </aside>
         </div>
       )}

@@ -10,6 +10,7 @@ from routes.auth_routes import auth_bp
 from routes.carrito_routes import carrito_bp
 from routes.biblioteca_routes import biblioteca_bp
 from routes.adquisicion_routes import adquisicion_bp
+from routes.compra_routes import compra_bp
 
 app = Flask(__name__)
 
@@ -44,6 +45,11 @@ app.register_blueprint(
 
 app.register_blueprint(
     adquisicion_bp,
+    url_prefix="/api"
+)
+
+app.register_blueprint(
+    compra_bp,
     url_prefix="/api"
 )
 
