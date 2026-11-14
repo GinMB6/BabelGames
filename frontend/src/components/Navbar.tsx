@@ -9,6 +9,7 @@ interface NavbarProps {
   abrirLogin: () => void;
   abrirRegistro: () => void;
   abrirCarrito: () => void;
+  abrirBiblioteca: () => void;
   usuario: UsuarioSesion | null;
   cerrarSesion: () => void;
 }
@@ -20,18 +21,38 @@ function Navbar({
   abrirLogin,
   abrirRegistro,
   abrirCarrito,
+  abrirBiblioteca,
   usuario,
   cerrarSesion
 }: NavbarProps) {
   return (
     <header className="navbar">
-      <a href="#inicio" className="navbar-logo" onClick={irInicio}>
+      <a
+        href="#inicio"
+        className="navbar-logo"
+        onClick={irInicio}
+      >
         <img src={logoBabel} alt="BabelGames" />
       </a>
 
       <nav className="navbar-links">
-        <a href="#inicio" onClick={irInicio}>Inicio</a>
-        <a href="#tienda" onClick={irInicio}>Tienda</a>
+        <a href="#inicio" onClick={irInicio}>
+          Inicio
+        </a>
+
+        <a href="#tienda" onClick={irInicio}>
+          Tienda
+        </a>
+
+        {usuario?.rol === "Cliente" && (
+          <button
+            type="button"
+            className="navbar-biblioteca"
+            onClick={abrirBiblioteca}
+          >
+            Mi biblioteca
+          </button>
+        )}
       </nav>
 
       <input
@@ -60,6 +81,7 @@ function Navbar({
             <span className="navbar-usuario">
               Hola, {usuario.nombre_usuario}
             </span>
+
             <button
               className="btn-login"
               type="button"
@@ -77,6 +99,7 @@ function Navbar({
             >
               Iniciar sesión
             </button>
+
             <button
               className="btn-register"
               type="button"

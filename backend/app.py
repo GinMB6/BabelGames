@@ -8,6 +8,7 @@ load_dotenv()
 from routes.videojuego_routes import videojuego_bp
 from routes.auth_routes import auth_bp
 from routes.carrito_routes import carrito_bp
+from routes.biblioteca_routes import biblioteca_bp
 
 app = Flask(__name__)
 
@@ -20,9 +21,25 @@ CORS(app, resources={
     }
 })
 
-app.register_blueprint(videojuego_bp, url_prefix="/api")
-app.register_blueprint(auth_bp, url_prefix="/api/auth")
-app.register_blueprint(carrito_bp, url_prefix="/api")
+app.register_blueprint(
+    videojuego_bp,
+    url_prefix="/api"
+)
+
+app.register_blueprint(
+    auth_bp,
+    url_prefix="/api/auth"
+)
+
+app.register_blueprint(
+    carrito_bp,
+    url_prefix="/api"
+)
+
+app.register_blueprint(
+    biblioteca_bp,
+    url_prefix="/api"
+)
 
 
 @app.route("/api", methods=["GET"])

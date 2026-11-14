@@ -8,6 +8,7 @@ import Autenticacion, {
   type UsuarioSesion
 } from "./pages/Autenticacion";
 import Carrito from "./pages/Carrito";
+import Biblioteca from "./pages/Biblioteca";
 import type { Videojuego } from "./components/VideojuegoCard";
 
 const API_URL = "http://127.0.0.1:5000/api";
@@ -17,7 +18,8 @@ type Pantalla =
   | "detalle"
   | "login"
   | "registro"
-  | "carrito";
+  | "carrito"
+  | "biblioteca";
 
 function App() {
   const [videojuegos, setVideojuegos] = useState<Videojuego[]>([]);
@@ -35,9 +37,10 @@ function App() {
 
     async function cargarVideojuegos() {
       try {
-        const respuesta = await fetch(`${API_URL}/videojuegos`, {
-          signal: controlador.signal
-        });
+        const respuesta = await fetch(
+          `${API_URL}/videojuegos`,
+          { signal: controlador.signal }
+        );
 
         if (!respuesta.ok) {
           throw new Error("Error al consultar la API");
@@ -101,6 +104,20 @@ function App() {
     navegar("carrito");
   }
 
+  function abrirBiblioteca() {
+    if (!usuario || !token) {
+      navegar("login");
+      return;
+    }
+
+    if (usuario.rol !== "Cliente") {
+      setMensaje("La biblioteca es exclusiva para clientes.");
+      return;
+    }
+
+    navegar("biblioteca");
+  }
+
   async function agregarCarrito(id: number) {
     if (!token || !usuario) {
       navegar("login");
@@ -151,6 +168,7 @@ function App() {
         abrirLogin={() => navegar("login")}
         abrirRegistro={() => navegar("registro")}
         abrirCarrito={abrirCarrito}
+        abrirBiblioteca={abrirBiblioteca}
         usuario={usuario}
         cerrarSesion={cerrarSesion}
       />
@@ -200,6 +218,14 @@ function App() {
         <Carrito
           token={token}
           volver={() => navegar("inicio")}
+        />
+      )}
+
+      {pantalla === "biblioteca" && token && (
+        <Biblioteca
+          token={token}
+          volver={() => navegar("inicio")}
+          verDetalle={verDetalle}
         />
       )}
 

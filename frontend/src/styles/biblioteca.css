@@ -1,0 +1,166 @@
+
+.biblioteca-pagina {
+  min-height: 75vh;
+  padding: 40px 7% 80px;
+  color: #fff;
+}
+
+.biblioteca-encabezado {
+  margin: 35px 0;
+}
+
+.biblioteca-etiqueta {
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.biblioteca-encabezado h1 {
+  margin: 12px 0;
+  font-size: clamp(30px, 4vw, 44px);
+}
+
+.biblioteca-encabezado p,
+.biblioteca-contador {
+  color: #aaa;
+}
+
+.biblioteca-vacia {
+  max-width: 650px;
+  margin: 60px auto;
+  padding: 60px 30px;
+  text-align: center;
+  background: #171717;
+  border: 1px solid #303030;
+  border-radius: 16px;
+}
+
+.biblioteca-vacia-icono {
+  display: block;
+  font-size: 60px;
+  margin-bottom: 20px;
+}
+
+.biblioteca-vacia h2 {
+  margin-bottom: 12px;
+}
+
+.biblioteca-vacia p {
+  color: #aaa;
+  margin-bottom: 25px;
+}
+
+.biblioteca-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(240px, 1fr)
+  );
+  gap: 24px;
+  margin-top: 25px;
+}
+
+.biblioteca-tarjeta {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #181818;
+  border: 1px solid #303030;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.biblioteca-tarjeta:hover {
+  transform: translateY(-4px);
+  border-color: #dc2626;
+}
+
+.biblioteca-imagen {
+  height: 190px;
+  background: #101010;
+}
+
+.biblioteca-imagen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.biblioteca-sin-imagen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  font-size: 50px;
+}
+
+.biblioteca-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.biblioteca-contenido h3 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.biblioteca-desarrollador,
+.biblioteca-fecha {
+  margin: 0;
+  font-size: 13px;
+  color: #aaa;
+}
+
+.biblioteca-estado {
+  align-self: flex-start;
+  padding: 7px 12px;
+  border-radius: 6px;
+  color: #ddd;
+  background: #303030;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.biblioteca-ver {
+  margin-top: 10px;
+  width: 100%;
+  padding: 12px;
+  background: #b91c1c;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.biblioteca-ver:hover {
+  background: #dc2626;
+}
+
+@media (max-width: 600px) {
+  .biblioteca-pagina {
+    padding: 25px 5% 60px;
+  }
+
+  .biblioteca-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.navbar-biblioteca {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.navbar-biblioteca:hover {
+  color: #ef4444;
+}
+
