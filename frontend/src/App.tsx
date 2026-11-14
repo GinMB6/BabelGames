@@ -12,6 +12,7 @@ import Biblioteca from "./pages/Biblioteca";
 import type { Videojuego } from "./components/VideojuegoCard";
 
 const API_URL = "http://127.0.0.1:5000/api";
+const CLAVE_SESION = "babelgames_token";
 
 type Pantalla =
   | "inicio"
@@ -29,9 +30,68 @@ function App() {
   const [mensaje, setMensaje] = useState("");
   const [pantalla, setPantalla] = useState<Pantalla>("inicio");
   const [idSeleccionado, setIdSeleccionado] = useState<number | null>(null);
+
   const [usuario, setUsuario] = useState<UsuarioSesion | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [verificandoSesion, setVerificandoSesion] = useState(true);
 
+  // Recuperar y validar la sesión al cargar la aplicación.
+  useEffect(() => {
+    const controlador = new AbortController();
+
+    async function recuperarSesion() {
+      const tokenGuardado = sessionStorage.getItem(CLAVE_SESION);
+
+      if (!tokenGuardado) {
+        setVerificandoSesion(false);
+        return;
+      }
+
+      try {
+        const respuesta = await fetch(
+          `${API_URL}/auth/me`,
+          {
+            headers: {
+              Authorization: `Bearer ${tokenGuardado}`
+            },
+            signal: controlador.signal
+          }
+        );
+
+        if (respuesta.status === 401 || respuesta.status === 403) {
+          sessionStorage.removeItem(CLAVE_SESION);
+          setUsuario(null);
+          setToken(null);
+          return;
+        }
+
+        if (!respuesta.ok) {
+          throw new Error("No se pudo verificar la sesión");
+        }
+
+        const datos = await respuesta.json();
+
+        if (!controlador.signal.aborted) {
+          setUsuario(datos.usuario);
+          setToken(tokenGuardado);
+        }
+      } catch (err) {
+        if (!controlador.signal.aborted) {
+          console.error("Error al recuperar sesión:", err);
+        }
+      } finally {
+        if (!controlador.signal.aborted) {
+          setVerificandoSesion(false);
+        }
+      }
+    }
+
+    recuperarSesion();
+
+    return () => controlador.abort();
+  }, []);
+
+  // Cargar el catálogo desde PostgreSQL.
   useEffect(() => {
     const controlador = new AbortController();
 
@@ -47,7 +107,10 @@ function App() {
         }
 
         const datos = await respuesta.json();
-        setVideojuegos(datos.videojuegos);
+
+        if (!controlador.signal.aborted) {
+          setVideojuegos(datos.videojuegos);
+        }
       } catch {
         if (!controlador.signal.aborted) {
           setError("No se pudieron cargar los videojuegos.");
@@ -79,12 +142,16 @@ function App() {
     nuevoUsuario: UsuarioSesion,
     nuevoToken: string
   ) {
+    sessionStorage.setItem(CLAVE_SESION, nuevoToken);
+
     setUsuario(nuevoUsuario);
     setToken(nuevoToken);
     navegar("inicio");
   }
 
   function cerrarSesion() {
+    sessionStorage.removeItem(CLAVE_SESION);
+
     setUsuario(null);
     setToken(null);
     navegar("inicio");
@@ -130,16 +197,19 @@ function App() {
     }
 
     try {
-      const respuesta = await fetch(`${API_URL}/carrito`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          id_videojuego: id
-        })
-      });
+      const respuesta = await fetch(
+        `${API_URL}/carrito`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            id_videojuego: id
+          })
+        }
+      );
 
       const datos = await respuesta.json();
 
@@ -209,17 +279,19 @@ function App() {
 
   return (
     <div className="app">
-      <Navbar
-        busqueda={busqueda}
-        setBusqueda={setBusqueda}
-        irInicio={() => navegar("inicio")}
-        abrirLogin={() => navegar("login")}
-        abrirRegistro={() => navegar("registro")}
-        abrirCarrito={abrirCarrito}
-        abrirBiblioteca={abrirBiblioteca}
-        usuario={usuario}
-        cerrarSesion={cerrarSesion}
-      />
+      {!verificandoSesion && (
+        <Navbar
+          busqueda={busqueda}
+          setBusqueda={setBusqueda}
+          irInicio={() => navegar("inicio")}
+          abrirLogin={() => navegar("login")}
+          abrirRegistro={() => navegar("registro")}
+          abrirCarrito={abrirCarrito}
+          abrirBiblioteca={abrirBiblioteca}
+          usuario={usuario}
+          cerrarSesion={cerrarSesion}
+        />
+      )}
 
       {mensaje && (
         <div className="carrito-mensaje" role="status">

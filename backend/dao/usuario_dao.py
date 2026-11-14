@@ -45,3 +45,30 @@ def registrar_usuario(nombre, correo, contrasena, nacimiento):
         raise
     finally:
         conexion.close()
+
+
+def buscar_usuario_por_id(id_usuario):
+    conexion = obtener_conexion()
+
+    try:
+        with conexion.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    u.id_usuario,
+                    u.nombre_usuario,
+                    u.correo,
+                    u.estado_cuenta,
+                    r.nombre_rol
+                FROM Usuario u
+                INNER JOIN Rol r
+                    ON r.id_rol = u.id_rol
+                WHERE u.id_usuario = %s
+                """,
+                (id_usuario,)
+            )
+
+            return cursor.fetchone()
+
+    finally:
+        conexion.close()
