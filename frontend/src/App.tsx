@@ -159,6 +159,54 @@ function App() {
     }
   }
 
+  async function adquirirGratis(id: number): Promise<boolean> {
+    if (!token || !usuario) {
+      navegar("login");
+      return false;
+    }
+
+    if (usuario.rol !== "Cliente") {
+      setMensaje("Solo los clientes pueden adquirir videojuegos.");
+      return false;
+    }
+
+    try {
+      const respuesta = await fetch(
+        `${API_URL}/adquisiciones/gratis`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            id_videojuego: id
+          })
+        }
+      );
+
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          datos.error ||
+          datos.mensaje ||
+          "No se pudo adquirir el videojuego"
+        );
+      }
+
+      setMensaje(datos.mensaje);
+      return true;
+    } catch (err) {
+      setMensaje(
+        err instanceof Error
+          ? err.message
+          : "Error al adquirir el videojuego"
+      );
+      return false;
+    }
+  }
+
   return (
     <div className="app">
       <Navbar
@@ -202,6 +250,7 @@ function App() {
           idVideojuego={idSeleccionado}
           volver={() => navegar("inicio")}
           agregarCarrito={agregarCarrito}
+          adquirirGratis={adquirirGratis}
         />
       )}
 

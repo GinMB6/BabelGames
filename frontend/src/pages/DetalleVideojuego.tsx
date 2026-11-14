@@ -28,6 +28,7 @@ interface Props {
   idVideojuego: number;
   volver: () => void;
   agregarCarrito: (id: number) => Promise<void>;
+  adquirirGratis: (id: number) => Promise<boolean>;
 }
 
 function Imagen({
@@ -66,12 +67,14 @@ function Imagen({
 function DetalleVideojuego({
   idVideojuego,
   volver,
-  agregarCarrito
+  agregarCarrito,
+  adquirirGratis
 }: Props) {
   const [juego, setJuego] = useState<VideojuegoDetalle | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
-  const [agregando, setAgregando] = useState(false);
+  const [procesando, setProcesando] = useState(false);
+  const [adquirido, setAdquirido] = useState(false);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -80,6 +83,7 @@ function DetalleVideojuego({
       setCargando(true);
       setError("");
       setJuego(null);
+      setAdquirido(false);
 
       try {
         const respuesta = await fetch(
@@ -92,10 +96,15 @@ function DetalleVideojuego({
         }
 
         const datos = await respuesta.json();
-        setJuego(datos.videojuego);
+
+        if (!controlador.signal.aborted) {
+          setJuego(datos.videojuego);
+        }
       } catch {
         if (!controlador.signal.aborted) {
-          setError("No se pudo cargar el detalle del videojuego.");
+          setError(
+            "No se pudo cargar el detalle del videojuego."
+          );
         }
       } finally {
         if (!controlador.signal.aborted) {
@@ -109,15 +118,25 @@ function DetalleVideojuego({
     return () => controlador.abort();
   }, [idVideojuego]);
 
-  async function agregar() {
-    if (agregando) return;
+  async function realizarAccion() {
+    if (!juego || procesando || adquirido) return;
 
-    setAgregando(true);
+    setProcesando(true);
 
     try {
-      await agregarCarrito(idVideojuego);
+      if (juego.es_gratuito) {
+        const exito = await adquirirGratis(
+          juego.id_videojuego
+        );
+
+        if (exito) {
+          setAdquirido(true);
+        }
+      } else {
+        await agregarCarrito(juego.id_videojuego);
+      }
     } finally {
-      setAgregando(false);
+      setProcesando(false);
     }
   }
 
@@ -132,7 +151,9 @@ function DetalleVideojuego({
       </button>
 
       {cargando && (
-        <p className="estado">Cargando videojuego...</p>
+        <p className="estado">
+          Cargando videojuego...
+        </p>
       )}
 
       {error && (
@@ -232,12 +253,16 @@ function DetalleVideojuego({
                   <button
                     type="button"
                     className="btn-agregar-carrito"
-                    disabled={agregando}
-                    onClick={agregar}
+                    disabled={procesando || adquirido}
+                    onClick={realizarAccion}
                   >
-                    {agregando
-                      ? "Agregando..."
-                      : "🛒 Agregar al carrito"}
+                    {procesando
+                      ? "Procesando..."
+                      : adquirido
+                        ? "✓ En tu biblioteca"
+                        : juego.es_gratuito
+                          ? "🎮 Obtener gratis"
+                          : "🛒 Agregar al carrito"}
                   </button>
                 </div>
               </div>
