@@ -32,12 +32,12 @@ function App() {
   const [mensaje, setMensaje] = useState("");
   const [pantalla, setPantalla] = useState<Pantalla>("inicio");
   const [idSeleccionado, setIdSeleccionado] = useState<number | null>(null);
+  const [desdeBiblioteca, setDesdeBiblioteca] = useState(false);
 
   const [usuario, setUsuario] = useState<UsuarioSesion | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [verificandoSesion, setVerificandoSesion] = useState(true);
 
-  // Recuperar la sesión guardada y verificarla con Flask.
   useEffect(() => {
     const controlador = new AbortController();
 
@@ -96,7 +96,6 @@ function App() {
     return () => controlador.abort();
   }, []);
 
-  // Cargar los videojuegos desde PostgreSQL.
   useEffect(() => {
     const controlador = new AbortController();
 
@@ -138,8 +137,9 @@ function App() {
     window.scrollTo(0, 0);
   }
 
-  function verDetalle(id: number) {
+  function verDetalle(id: number, origenBiblioteca = false) {
     setIdSeleccionado(id);
+    setDesdeBiblioteca(origenBiblioteca);
     navegar("detalle");
   }
 
@@ -331,16 +331,21 @@ function App() {
           busqueda={busqueda}
           cargando={cargando}
           error={error}
-          verDetalle={verDetalle}
+          verDetalle={(id) => verDetalle(id, false)}
         />
       )}
 
       {pantalla === "detalle" && idSeleccionado !== null && (
         <DetalleVideojuego
+          key={`${idSeleccionado}-${desdeBiblioteca}`}
           idVideojuego={idSeleccionado}
-          volver={() => navegar("inicio")}
+          volver={() =>
+            navegar(desdeBiblioteca ? "biblioteca" : "inicio")
+          }
           agregarCarrito={agregarCarrito}
           adquirirGratis={adquirirGratis}
+          token={token}
+          desdeBiblioteca={desdeBiblioteca}
         />
       )}
 
@@ -365,20 +370,18 @@ function App() {
         <Biblioteca
           token={token}
           volver={() => navegar("inicio")}
-          verDetalle={verDetalle}
+          verDetalle={(id) => verDetalle(id, true)}
         />
       )}
 
-
-{pantalla === "perfil" && usuario && token && (
-  <Perfil
-    usuario={usuario}
-    token={token}
-    volver={() => navegar("inicio")}
-    abrirBiblioteca={abrirBiblioteca}
-  />
-)}
-
+      {pantalla === "perfil" && usuario && token && (
+        <Perfil
+          usuario={usuario}
+          token={token}
+          volver={() => navegar("inicio")}
+          abrirBiblioteca={abrirBiblioteca}
+        />
+      )}
 
       <Footer />
     </div>

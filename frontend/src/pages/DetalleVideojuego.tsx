@@ -1,6 +1,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+const API_URL = "http://127.0.0.1:5000/api";
+
 interface Requisitos {
   so: string;
   procesador: string;
@@ -24,11 +26,18 @@ interface VideojuegoDetalle {
   requisitos_recomendados: Requisitos;
 }
 
+interface JuegoBiblioteca {
+  id_videojuego: number;
+  estado_descarga: string;
+}
+
 interface Props {
   idVideojuego: number;
   volver: () => void;
   agregarCarrito: (id: number) => Promise<void>;
   adquirirGratis: (id: number) => Promise<boolean>;
+  token: string | null;
+  desdeBiblioteca: boolean;
 }
 
 function Imagen({
@@ -68,13 +77,40 @@ function DetalleVideojuego({
   idVideojuego,
   volver,
   agregarCarrito,
-  adquirirGratis
+  adquirirGratis,
+  token,
+  desdeBiblioteca
 }: Props) {
   const [juego, setJuego] = useState<VideojuegoDetalle | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [procesando, setProcesando] = useState(false);
   const [adquirido, setAdquirido] = useState(false);
+
+  const [estadoDescarga, setEstadoDescarga] = useState<
+    "No descargado" | "Descargado" | null
+  >(null);
+
+  const [cargandoInstalacion, setCargandoInstalacion] = useState(false);
+  const [instalando, setInstalando] = useState(false);
+  const [progreso, setProgreso] = useState(0);
+  const [errorInstalacion, setErrorInstalacion] = useState("");
+
+  const intervaloRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const activoRef = useRef(true);
+
+  useEffect(() => {
+    activoRef.current = true;
+
+    return () => {
+      activoRef.current = false;
+
+      if (intervaloRef.current !== null) {
+        clearInterval(intervaloRef.current);
+        intervaloRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -87,7 +123,7 @@ function DetalleVideojuego({
 
       try {
         const respuesta = await fetch(
-          `http://127.0.0.1:5000/api/videojuegos/${idVideojuego}`,
+          `${API_URL}/videojuegos/${idVideojuego}`,
           { signal: controlador.signal }
         );
 
@@ -118,6 +154,80 @@ function DetalleVideojuego({
     return () => controlador.abort();
   }, [idVideojuego]);
 
+  useEffect(() => {
+    if (!desdeBiblioteca) return;
+
+    const controlador = new AbortController();
+
+    async function consultarInstalacion() {
+      setCargandoInstalacion(true);
+      setErrorInstalacion("");
+      setEstadoDescarga(null);
+
+      if (!token) {
+        setErrorInstalacion("Debes iniciar sesión.");
+        setCargandoInstalacion(false);
+        return;
+      }
+
+      try {
+        const respuesta = await fetch(
+          `${API_URL}/biblioteca`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            },
+            signal: controlador.signal
+          }
+        );
+
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+          throw new Error(
+            datos.error || "No se pudo consultar tu biblioteca"
+          );
+        }
+
+        const encontrado = (
+          datos.videojuegos as JuegoBiblioteca[]
+        ).find(
+          (item) => item.id_videojuego === idVideojuego
+        );
+
+        if (!encontrado) {
+          throw new Error(
+            "Este videojuego no pertenece a tu biblioteca."
+          );
+        }
+
+        if (!controlador.signal.aborted) {
+          setEstadoDescarga(
+            encontrado.estado_descarga === "Descargado"
+              ? "Descargado"
+              : "No descargado"
+          );
+        }
+      } catch (err) {
+        if (!controlador.signal.aborted) {
+          setErrorInstalacion(
+            err instanceof Error
+              ? err.message
+              : "No se pudo consultar la instalación"
+          );
+        }
+      } finally {
+        if (!controlador.signal.aborted) {
+          setCargandoInstalacion(false);
+        }
+      }
+    }
+
+    consultarInstalacion();
+
+    return () => controlador.abort();
+  }, [desdeBiblioteca, idVideojuego, token]);
+
   async function realizarAccion() {
     if (!juego || procesando || adquirido) return;
 
@@ -125,9 +235,7 @@ function DetalleVideojuego({
 
     try {
       if (juego.es_gratuito) {
-        const exito = await adquirirGratis(
-          juego.id_videojuego
-        );
+        const exito = await adquirirGratis(juego.id_videojuego);
 
         if (exito) {
           setAdquirido(true);
@@ -140,6 +248,82 @@ function DetalleVideojuego({
     }
   }
 
+  function instalarVideojuego() {
+    if (
+      !token ||
+      instalando ||
+      estadoDescarga !== "No descargado"
+    ) {
+      return;
+    }
+
+    setErrorInstalacion("");
+    setProgreso(0);
+    setInstalando(true);
+
+    let avance = 0;
+
+    intervaloRef.current = setInterval(() => {
+      avance = Math.min(avance + 10, 100);
+
+      if (!activoRef.current) return;
+
+      setProgreso(avance);
+
+      if (avance < 100) return;
+
+      if (intervaloRef.current !== null) {
+        clearInterval(intervaloRef.current);
+        intervaloRef.current = null;
+      }
+
+      void finalizarInstalacion(token);
+    }, 1000);
+  }
+
+  async function finalizarInstalacion(tokenActual: string) {
+    try {
+      const respuesta = await fetch(
+        `${API_URL}/biblioteca/${idVideojuego}/instalacion`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${tokenActual}`
+          },
+          body: JSON.stringify({
+            estado_descarga: "Descargado"
+          })
+        }
+      );
+
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          datos.error || "No se pudo registrar la instalación"
+        );
+      }
+
+      if (activoRef.current) {
+        setEstadoDescarga("Descargado");
+      }
+    } catch (err) {
+      if (activoRef.current) {
+        setErrorInstalacion(
+          err instanceof Error
+            ? err.message
+            : "Error al finalizar la instalación"
+        );
+        setProgreso(0);
+      }
+    } finally {
+      if (activoRef.current) {
+        setInstalando(false);
+      }
+    }
+  }
+
   return (
     <main className="detalle-pagina">
       <button
@@ -147,7 +331,9 @@ function DetalleVideojuego({
         type="button"
         onClick={volver}
       >
-        ← Volver a la tienda
+        {desdeBiblioteca
+          ? "← Volver a mi biblioteca"
+          : "← Volver a la tienda"}
       </button>
 
       {cargando && (
@@ -244,26 +430,112 @@ function DetalleVideojuego({
                 </p>
 
                 <div className="detalle-compra">
-                  <span className="detalle-precio">
-                    {juego.es_gratuito
-                      ? "GRATIS"
-                      : `S/ ${juego.precio.toFixed(2)}`}
-                  </span>
+                  {desdeBiblioteca ? (
+                    <>
+                      <span className="detalle-precio">
+                        EN TU BIBLIOTECA
+                      </span>
 
-                  <button
-                    type="button"
-                    className="btn-agregar-carrito"
-                    disabled={procesando || adquirido}
-                    onClick={realizarAccion}
-                  >
-                    {procesando
-                      ? "Procesando..."
-                      : adquirido
-                        ? "✓ En tu biblioteca"
-                        : juego.es_gratuito
-                          ? "🎮 Obtener gratis"
-                          : "🛒 Agregar al carrito"}
-                  </button>
+                      {cargandoInstalacion && (
+                        <p className="detalle-aviso">
+                          Consultando instalación...
+                        </p>
+                      )}
+
+                      {errorInstalacion && (
+                        <p
+                          className="auth-error"
+                          role="alert"
+                        >
+                          {errorInstalacion}
+                        </p>
+                      )}
+
+                      {!cargandoInstalacion &&
+                        estadoDescarga === "No descargado" &&
+                        !instalando && (
+                          <button
+                            type="button"
+                            className="btn-agregar-carrito"
+                            onClick={instalarVideojuego}
+                          >
+                            ⬇ Instalar videojuego
+                          </button>
+                        )}
+
+                      {instalando && (
+                        <div
+                          className="instalacion-panel"
+                          role="status"
+                          aria-live="polite"
+                        >
+                          <p>
+                            {progreso < 100
+                              ? "Instalando videojuego..."
+                              : "Finalizando instalación..."}
+                          </p>
+
+                          <div
+                            className="instalacion-barra"
+                            role="progressbar"
+                            aria-label="Progreso de instalación"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={progreso}
+                          >
+                            <div
+                              className="instalacion-progreso"
+                              style={{
+                                width: `${progreso}%`
+                              }}
+                            />
+                          </div>
+
+                          <strong>{progreso}%</strong>
+                        </div>
+                      )}
+
+                      {!instalando &&
+                        estadoDescarga === "Descargado" && (
+                          <>
+                            <p className="instalacion-exito">
+                              ✓ Videojuego instalado
+                            </p>
+
+                            <button
+                              type="button"
+                              className="btn-abrir-juego"
+                              title="Botón referencial del proyecto académico"
+                            >
+                              ▶ Abrir juego
+                            </button>
+                          </>
+                        )}
+                    </>
+                  ) : (
+                    <>
+                      <span className="detalle-precio">
+                        {juego.es_gratuito
+                          ? "GRATIS"
+                          : `S/ ${juego.precio.toFixed(2)}`}
+                      </span>
+
+                      <button
+                        type="button"
+                        className="btn-agregar-carrito"
+                        disabled={procesando || adquirido}
+                        onClick={realizarAccion}
+                      >
+                        {procesando
+                          ? "Procesando..."
+                          : adquirido
+                            ? "✓ En tu biblioteca"
+                            : juego.es_gratuito
+                              ? "🎮 Obtener gratis"
+                              : "🛒 Agregar al carrito"}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </aside>
