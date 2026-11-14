@@ -10,6 +10,7 @@ interface NavbarProps {
   abrirRegistro: () => void;
   abrirCarrito: () => void;
   abrirBiblioteca: () => void;
+  abrirPerfil: () => void;
   usuario: UsuarioSesion | null;
   cerrarSesion: () => void;
 }
@@ -22,6 +23,7 @@ function Navbar({
   abrirRegistro,
   abrirCarrito,
   abrirBiblioteca,
+  abrirPerfil,
   usuario,
   cerrarSesion
 }: NavbarProps) {
@@ -30,17 +32,36 @@ function Navbar({
       <a
         href="#inicio"
         className="navbar-logo"
-        onClick={irInicio}
+        onClick={(e) => {
+          e.preventDefault();
+          irInicio();
+        }}
       >
         <img src={logoBabel} alt="BabelGames" />
       </a>
 
       <nav className="navbar-links">
-        <a href="#inicio" onClick={irInicio}>
+        <a
+          href="#inicio"
+          onClick={(e) => {
+            e.preventDefault();
+            irInicio();
+          }}
+        >
           Inicio
         </a>
 
-        <a href="#tienda" onClick={irInicio}>
+        <a
+          href="#tienda"
+          onClick={() => {
+            irInicio();
+            requestAnimationFrame(() => {
+              document
+                .getElementById("tienda")
+                ?.scrollIntoView({ behavior: "smooth" });
+            });
+          }}
+        >
           Tienda
         </a>
 
@@ -78,9 +99,20 @@ function Navbar({
 
         {usuario ? (
           <>
-            <span className="navbar-usuario">
-              Hola, {usuario.nombre_usuario}
-            </span>
+            {usuario.rol === "Cliente" ? (
+              <button
+                type="button"
+                className="navbar-perfil"
+                onClick={abrirPerfil}
+                title="Abrir mi perfil"
+              >
+               Hola, {usuario.nombre_usuario}
+              </button>
+            ) : (
+              <span className="navbar-usuario">
+                Hola, {usuario.nombre_usuario}
+              </span>
+            )}
 
             <button
               className="btn-login"

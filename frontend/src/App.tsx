@@ -9,6 +9,7 @@ import Autenticacion, {
 } from "./pages/Autenticacion";
 import Carrito from "./pages/Carrito";
 import Biblioteca from "./pages/Biblioteca";
+import Perfil from "./pages/Perfil";
 import type { Videojuego } from "./components/VideojuegoCard";
 
 const API_URL = "http://127.0.0.1:5000/api";
@@ -20,7 +21,8 @@ type Pantalla =
   | "login"
   | "registro"
   | "carrito"
-  | "biblioteca";
+  | "biblioteca"
+  | "perfil";
 
 function App() {
   const [videojuegos, setVideojuegos] = useState<Videojuego[]>([]);
@@ -35,7 +37,7 @@ function App() {
   const [token, setToken] = useState<string | null>(null);
   const [verificandoSesion, setVerificandoSesion] = useState(true);
 
-  // Recuperar y validar la sesión al cargar la aplicación.
+  // Recuperar la sesión guardada y verificarla con Flask.
   useEffect(() => {
     const controlador = new AbortController();
 
@@ -58,7 +60,10 @@ function App() {
           }
         );
 
-        if (respuesta.status === 401 || respuesta.status === 403) {
+        if (
+          respuesta.status === 401 ||
+          respuesta.status === 403
+        ) {
           sessionStorage.removeItem(CLAVE_SESION);
           setUsuario(null);
           setToken(null);
@@ -91,7 +96,7 @@ function App() {
     return () => controlador.abort();
   }, []);
 
-  // Cargar el catálogo desde PostgreSQL.
+  // Cargar los videojuegos desde PostgreSQL.
   useEffect(() => {
     const controlador = new AbortController();
 
@@ -143,7 +148,6 @@ function App() {
     nuevoToken: string
   ) {
     sessionStorage.setItem(CLAVE_SESION, nuevoToken);
-
     setUsuario(nuevoUsuario);
     setToken(nuevoToken);
     navegar("inicio");
@@ -151,7 +155,6 @@ function App() {
 
   function cerrarSesion() {
     sessionStorage.removeItem(CLAVE_SESION);
-
     setUsuario(null);
     setToken(null);
     navegar("inicio");
@@ -183,6 +186,20 @@ function App() {
     }
 
     navegar("biblioteca");
+  }
+
+  function abrirPerfil() {
+    if (!usuario || !token) {
+      navegar("login");
+      return;
+    }
+
+    if (usuario.rol !== "Cliente") {
+      setMensaje("El perfil de cliente es exclusivo para clientes.");
+      return;
+    }
+
+    navegar("perfil");
   }
 
   async function agregarCarrito(id: number) {
@@ -288,6 +305,7 @@ function App() {
           abrirRegistro={() => navegar("registro")}
           abrirCarrito={abrirCarrito}
           abrirBiblioteca={abrirBiblioteca}
+          abrirPerfil={abrirPerfil}
           usuario={usuario}
           cerrarSesion={cerrarSesion}
         />
@@ -350,6 +368,17 @@ function App() {
           verDetalle={verDetalle}
         />
       )}
+
+
+{pantalla === "perfil" && usuario && token && (
+  <Perfil
+    usuario={usuario}
+    token={token}
+    volver={() => navegar("inicio")}
+    abrirBiblioteca={abrirBiblioteca}
+  />
+)}
+
 
       <Footer />
     </div>

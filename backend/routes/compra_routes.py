@@ -2,9 +2,18 @@
 from flask import Blueprint, jsonify, request, g
 
 from dao.compra_dao import procesar_compra_simulada
+from dao.historial_dao import obtener_historial_compras
 from routes.carrito_routes import requiere_cliente
 
 compra_bp = Blueprint("compra", __name__)
+
+
+@compra_bp.route("/compras/historial", methods=["GET"])
+@requiere_cliente
+def listar_historial():
+    resultado = obtener_historial_compras(g.id_usuario)
+
+    return jsonify(resultado), 200
 
 
 @compra_bp.route("/compras/simular", methods=["POST"])
