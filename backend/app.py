@@ -1,11 +1,28 @@
+
 from flask import Flask, jsonify
 from flask_cors import CORS
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from routes.videojuego_routes import videojuego_bp
+from routes.auth_routes import auth_bp
+from routes.carrito_routes import carrito_bp
 
 app = Flask(__name__)
-CORS(app)
+
+CORS(app, resources={
+    r"/api/*": {
+        "origins": [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173"
+        ]
+    }
+})
 
 app.register_blueprint(videojuego_bp, url_prefix="/api")
+app.register_blueprint(auth_bp, url_prefix="/api/auth")
+app.register_blueprint(carrito_bp, url_prefix="/api")
 
 
 @app.route("/api", methods=["GET"])

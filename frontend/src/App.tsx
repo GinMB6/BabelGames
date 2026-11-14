@@ -1,134 +1,209 @@
 
-import logoBabel from "./assets/logos/LogoBabel.png";
 import { useEffect, useState } from "react";
-import "./App.css";
-
-interface Videojuego {
-  id_videojuego: number;
-  nombre: string;
-  descripcion_corta: string;
-  desarrollador: string;
-  precio: number;
-  es_gratuito: boolean;
-}
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import Inicio from "./pages/Inicio";
+import DetalleVideojuego from "./pages/DetalleVideojuego";
+import Autenticacion, {
+  type UsuarioSesion
+} from "./pages/Autenticacion";
+import Carrito from "./pages/Carrito";
+import type { Videojuego } from "./components/VideojuegoCard";
 
 const API_URL = "http://127.0.0.1:5000/api";
+
+type Pantalla =
+  | "inicio"
+  | "detalle"
+  | "login"
+  | "registro"
+  | "carrito";
 
 function App() {
   const [videojuegos, setVideojuegos] = useState<Videojuego[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const [pantalla, setPantalla] = useState<Pantalla>("inicio");
+  const [idSeleccionado, setIdSeleccionado] = useState<number | null>(null);
+  const [usuario, setUsuario] = useState<UsuarioSesion | null>(null);
+  const [token, setToken] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/videojuegos`)
-      .then((respuesta) => {
+    const controlador = new AbortController();
+
+    async function cargarVideojuegos() {
+      try {
+        const respuesta = await fetch(`${API_URL}/videojuegos`, {
+          signal: controlador.signal
+        });
+
         if (!respuesta.ok) {
-          throw new Error("No se pudo conectar con la API");
+          throw new Error("Error al consultar la API");
         }
-        return respuesta.json();
-      })
-      .then((datos) => setVideojuegos(datos.videojuegos))
-      .catch(() => setError("No se pudieron cargar los videojuegos."))
-      .finally(() => setCargando(false));
+
+        const datos = await respuesta.json();
+        setVideojuegos(datos.videojuegos);
+      } catch {
+        if (!controlador.signal.aborted) {
+          setError("No se pudieron cargar los videojuegos.");
+        }
+      } finally {
+        if (!controlador.signal.aborted) {
+          setCargando(false);
+        }
+      }
+    }
+
+    cargarVideojuegos();
+
+    return () => controlador.abort();
   }, []);
 
-  const filtrados = videojuegos.filter((juego) =>
-    juego.nombre.toLowerCase().includes(busqueda.toLowerCase())
-  );
+  function navegar(destino: Pantalla) {
+    setPantalla(destino);
+    setMensaje("");
+    window.scrollTo(0, 0);
+  }
+
+  function verDetalle(id: number) {
+    setIdSeleccionado(id);
+    navegar("detalle");
+  }
+
+  function autenticar(
+    nuevoUsuario: UsuarioSesion,
+    nuevoToken: string
+  ) {
+    setUsuario(nuevoUsuario);
+    setToken(nuevoToken);
+    navegar("inicio");
+  }
+
+  function cerrarSesion() {
+    setUsuario(null);
+    setToken(null);
+    navegar("inicio");
+  }
+
+  function abrirCarrito() {
+    if (!usuario || !token) {
+      navegar("login");
+      return;
+    }
+
+    if (usuario.rol !== "Cliente") {
+      setMensaje("El carrito es exclusivo para clientes.");
+      return;
+    }
+
+    navegar("carrito");
+  }
+
+  async function agregarCarrito(id: number) {
+    if (!token || !usuario) {
+      navegar("login");
+      return;
+    }
+
+    if (usuario.rol !== "Cliente") {
+      setMensaje("Solo los clientes pueden agregar videojuegos.");
+      return;
+    }
+
+    try {
+      const respuesta = await fetch(`${API_URL}/carrito`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          id_videojuego: id
+        })
+      });
+
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          datos.error || datos.mensaje || "Error"
+        );
+      }
+
+      setMensaje(datos.mensaje);
+    } catch (err) {
+      setMensaje(
+        err instanceof Error
+          ? err.message
+          : "Error al agregar"
+      );
+    }
+  }
 
   return (
     <div className="app">
-      <header className="navbar">
-        <div className="navbar-logo">
-          <img src="/LogoBabel.png" alt="BabelGames" />
+      <Navbar
+        busqueda={busqueda}
+        setBusqueda={setBusqueda}
+        irInicio={() => navegar("inicio")}
+        abrirLogin={() => navegar("login")}
+        abrirRegistro={() => navegar("registro")}
+        abrirCarrito={abrirCarrito}
+        usuario={usuario}
+        cerrarSesion={cerrarSesion}
+      />
+
+      {mensaje && (
+        <div className="carrito-mensaje" role="status">
+          <span>{mensaje}</span>
+
+          <button
+            type="button"
+            onClick={() => setMensaje("")}
+            aria-label="Cerrar mensaje"
+          >
+            ✕
+          </button>
         </div>
+      )}
 
-        <nav className="navbar-links">
-          <a href="#inicio">Inicio</a>
-          <a href="#tienda">Tienda</a>
-          <a href="#categorias">Categorías</a>
-        </nav>
-
-        <input
-          className="buscador"
-          type="search"
-          placeholder="Buscar videojuegos..."
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
+      {pantalla === "inicio" && (
+        <Inicio
+          videojuegos={videojuegos}
+          busqueda={busqueda}
+          cargando={cargando}
+          error={error}
+          verDetalle={verDetalle}
         />
+      )}
 
-        <div className="navbar-actions">
-          <button className="btn-carrito">🛒</button>
-          <button className="btn-login">Iniciar sesión</button>
-          <button className="btn-register">Crear cuenta</button>
-        </div>
-      </header>
+      {pantalla === "detalle" && idSeleccionado !== null && (
+        <DetalleVideojuego
+          idVideojuego={idSeleccionado}
+          volver={() => navegar("inicio")}
+          agregarCarrito={agregarCarrito}
+        />
+      )}
 
-      <main id="inicio">
-        <section className="hero">
-          <span className="hero-tag">BIENVENIDO A BABELGAMES</span>
-          <h1>Tu próxima aventura comienza aquí.</h1>
-          <p>
-            Explora nuevos mundos, descubre grandes historias
-            y encuentra tu próximo videojuego favorito.
-          </p>
-          <a href="#tienda" className="btn-explorar">
-            Explorar videojuegos
-          </a>
-        </section>
+      {(pantalla === "login" || pantalla === "registro") && (
+        <Autenticacion
+          key={pantalla}
+          modoInicial={pantalla}
+          volver={() => navegar("inicio")}
+          alAutenticar={autenticar}
+        />
+      )}
 
-        <section id="tienda" className="tienda">
-          <div className="section-header">
-            <div>
-              <span className="section-tag">NUESTRO CATÁLOGO</span>
-              <h2>Explora nuestros videojuegos</h2>
-            </div>
-            <span className="contador">
-              {filtrados.length} videojuegos
-            </span>
-          </div>
+      {pantalla === "carrito" && token && (
+        <Carrito
+          token={token}
+          volver={() => navegar("inicio")}
+        />
+      )}
 
-          {cargando && <p className="estado">Cargando videojuegos...</p>}
-          {error && <p className="estado error">{error}</p>}
-
-          {!cargando && !error && (
-            <div className="grid-videojuegos">
-              {filtrados.map((juego) => (
-                <article className="tarjeta" key={juego.id_videojuego}>
-                  <div className="imagen-placeholder">
-                    <span className="placeholder-icon">🎮</span>
-                    <span>Insertar imagen</span>
-                  </div>
-
-                  <div className="tarjeta-contenido">
-                    <p className="desarrollador">
-                      {juego.desarrollador}
-                    </p>
-                    <h3>{juego.nombre}</h3>
-                    <p className="descripcion">
-                      {juego.descripcion_corta}
-                    </p>
-
-                    <div className="tarjeta-footer">
-                      <strong className="precio">
-                        {juego.es_gratuito
-                          ? "GRATIS"
-                          : `S/ ${juego.precio.toFixed(2)}`}
-                      </strong>
-                      <button className="btn-ver">Ver juego</button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
-
-      <footer className="footer">
-        <p>© 2026 BabelGames S.A.C. — Todos los derechos reservados.</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

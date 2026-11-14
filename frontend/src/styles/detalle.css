@@ -1,0 +1,139 @@
+
+.detalle-pagina {
+  max-width: 1250px;
+  min-height: 75vh;
+  margin: 0 auto;
+  padding: 35px 6%;
+}
+
+.detalle-volver {
+  background: transparent;
+  border: 1px solid #444;
+  border-radius: 7px;
+  color: #ddd;
+  padding: 11px 16px;
+}
+
+.detalle-pagina h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  margin: 30px 0;
+}
+
+.detalle-banner {
+  display: block;
+  width: 100%;
+  height: 350px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #181818;
+}
+
+.detalle-sin-imagen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #181818;
+  color: #888;
+}
+
+.detalle-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  gap: 35px;
+  margin-top: 35px;
+}
+
+.detalle-columnas h2 {
+  margin: 25px 0 18px;
+  border-bottom: 1px solid #333;
+  padding-bottom: 12px;
+}
+
+.detalle-descripcion {
+  color: #ccc;
+  line-height: 1.9;
+  white-space: pre-line;
+}
+
+.detalle-lateral {
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 12px;
+  overflow: hidden;
+  align-self: start;
+}
+
+.detalle-portada {
+  display: block;
+  width: 100%;
+  height: 330px;
+  object-fit: cover;
+}
+
+.detalle-datos {
+  padding: 20px;
+}
+
+.detalle-datos p {
+  color: #bbb;
+  line-height: 1.6;
+}
+
+.detalle-datos strong {
+  color: white;
+}
+
+.detalle-compra {
+  border-top: 1px solid #333;
+  margin-top: 20px;
+  padding-top: 20px;
+}
+
+.detalle-precio {
+  color: #fff;
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.detalle-aviso {
+  font-size: 13px;
+  color: #999;
+}
+
+.requisitos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.requisitos {
+  background: #151515;
+  padding: 20px;
+  border: 1px solid #292929;
+  border-radius: 10px;
+}
+
+.requisitos h3 {
+  color: #e50914;
+}
+
+.requisitos p {
+  font-size: 13px;
+  color: #bbb;
+  line-height: 1.7;
+}
+
+.requisitos strong {
+  color: #fff;
+}
+
+@media (max-width: 750px) {
+  .detalle-columnas,
+  .requisitos-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detalle-banner {
+    height: 220px;
+  }
+}

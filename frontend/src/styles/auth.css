@@ -1,0 +1,104 @@
+
+.auth-pagina {
+  min-height: 75vh;
+  padding: 55px 20px;
+  background: radial-gradient(
+    ellipse at top,
+    #32080e 0%,
+    #080808 65%
+  );
+}
+
+.auth-contenedor {
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.auth-tarjeta {
+  margin-top: 25px;
+  padding: 35px;
+  background: #151515;
+  border: 1px solid #333;
+  border-radius: 14px;
+}
+
+.auth-tarjeta h1 {
+  margin: 15px 0;
+  font-size: 30px;
+}
+
+.auth-subtitulo {
+  color: #aaa;
+  margin-bottom: 28px;
+}
+
+.auth-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.auth-formulario label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 14px;
+}
+
+.auth-formulario input {
+  padding: 13px;
+  color: #fff;
+  background: #222;
+  border: 1px solid #444;
+  border-radius: 7px;
+  color-scheme: dark;
+}
+
+.auth-formulario input:focus {
+  outline: none;
+  border-color: #e50914;
+}
+
+.auth-enviar {
+  padding: 15px;
+  background: #e50914;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: bold;
+}
+
+.auth-enviar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-error {
+  color: #ff6666;
+  font-size: 13px;
+}
+
+.auth-cambiar {
+  margin-top: 25px;
+  color: #aaa;
+  text-align: center;
+  font-size: 13px;
+}
+
+.auth-cambiar button {
+  color: #ff3541;
+  background: transparent;
+  border: none;
+  font-weight: bold;
+}
+
+.navbar-usuario {
+  font-size: 13px;
+  color: #fff;
+}
+
+@media (max-width: 500px) {
+  .auth-tarjeta {
+    padding: 22px;
+  }
+}

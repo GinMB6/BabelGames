@@ -1,3 +1,4 @@
+
 from dao.conexion import obtener_conexion
 
 
@@ -8,21 +9,74 @@ def listar_videojuegos():
     try:
         cursor.execute("""
             SELECT
+                v.id_videojuego,
+                v.nombre,
+                v.descripcion_corta,
+                v.desarrollador,
+                v.fecha_lanzamiento,
+                v.precio,
+                v.es_gratuito,
+                (
+                    SELECT rm.ruta_archivo
+                    FROM Recurso_Multimedia rm
+                    WHERE rm.id_videojuego = v.id_videojuego
+                      AND LOWER(rm.tipo_recurso) = 'portada'
+                    ORDER BY rm.orden, rm.id_recurso
+                    LIMIT 1
+                )
+            FROM Videojuego v
+            ORDER BY v.id_videojuego;
+        """)
+        return cursor.fetchall()
+    finally:
+        cursor.close()
+        conexion.close()
+
+
+def buscar_videojuego_por_id(id_videojuego):
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+        cursor.execute("""
+            SELECT
                 id_videojuego,
                 nombre,
                 descripcion_corta,
+                descripcion_larga,
                 desarrollador,
                 fecha_lanzamiento,
                 precio,
-                es_gratuito
+                es_gratuito,
+                so_minimo,
+                procesador_minimo,
+                ram_minima,
+                almacenamiento_minimo,
+                red_minima,
+                so_recomendado,
+                procesador_recomendado,
+                ram_recomendada,
+                almacenamiento_recomendado,
+                red_recomendada
             FROM Videojuego
-            ORDER BY id_videojuego;
-        """)
+            WHERE id_videojuego = %s;
+        """, (id_videojuego,))
 
-        videojuegos = cursor.fetchall()
+        videojuego = cursor.fetchone()
 
-        return videojuegos
+        if videojuego is None:
+            return None
 
+        cursor.execute("""
+            SELECT tipo_recurso, ruta_archivo
+            FROM Recurso_Multimedia
+            WHERE id_videojuego = %s
+            ORDER BY orden, id_recurso;
+        """, (id_videojuego,))
+
+        recursos = cursor.fetchall()
+
+        return videojuego, recursos
     finally:
         cursor.close()
         conexion.close()
