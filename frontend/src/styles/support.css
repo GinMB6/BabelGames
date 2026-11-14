@@ -1,0 +1,91 @@
+@import "./reclamos.css";
+
+.support-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.support-titulo button {
+  background: #333;
+  color: #fff;
+  border: 1px solid #555;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.support-etiqueta {
+  color: #f33;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.support-resumen {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.support-resumen > div {
+  background: #181818;
+  border: 1px solid #333;
+  border-radius: 10px;
+  padding: 20px;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.support-resumen strong {
+  font-size: 30px;
+}
+
+.support-resumen span {
+  color: #aaa;
+}
+
+.support-columnas {
+  display: grid;
+  grid-template-columns:
+    minmax(260px, 1fr)
+    minmax(300px, 1.5fr);
+  gap: 20px;
+}
+
+.support-item {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  gap: 8px;
+  background: #222;
+  color: white;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 14px;
+  width: 100%;
+  margin: 6px 0;
+  cursor: pointer;
+}
+
+.support-item.activo {
+  border-color: #e50914;
+}
+
+.support-item small {
+  color: #aaa;
+}
+
+.support-descripcion {
+  white-space: pre-wrap;
+  background: #0b0b0b;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+@media (max-width: 750px) {
+  .support-columnas {
+    grid-template-columns: 1fr;
+  }
+}

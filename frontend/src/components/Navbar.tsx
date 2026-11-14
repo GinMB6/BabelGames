@@ -1,4 +1,3 @@
-
 import logoBabel from "../assets/logos/LogoBabel.png";
 import type { UsuarioSesion } from "../pages/Autenticacion";
 
@@ -11,6 +10,7 @@ interface NavbarProps {
   abrirCarrito: () => void;
   abrirBiblioteca: () => void;
   abrirPerfil: () => void;
+  abrirReclamos: () => void;
   usuario: UsuarioSesion | null;
   cerrarSesion: () => void;
 }
@@ -24,6 +24,7 @@ function Navbar({
   abrirCarrito,
   abrirBiblioteca,
   abrirPerfil,
+  abrirReclamos,
   usuario,
   cerrarSesion
 }: NavbarProps) {
@@ -53,12 +54,16 @@ function Navbar({
 
         <a
           href="#tienda"
-          onClick={() => {
+          onClick={(e) => {
+            e.preventDefault();
             irInicio();
+
             requestAnimationFrame(() => {
               document
                 .getElementById("tienda")
-                ?.scrollIntoView({ behavior: "smooth" });
+                ?.scrollIntoView({
+                  behavior: "smooth"
+                });
             });
           }}
         >
@@ -66,13 +71,23 @@ function Navbar({
         </a>
 
         {usuario?.rol === "Cliente" && (
-          <button
-            type="button"
-            className="navbar-biblioteca"
-            onClick={abrirBiblioteca}
-          >
-            Mi biblioteca
-          </button>
+          <>
+            <button
+              type="button"
+              className="navbar-biblioteca"
+              onClick={abrirBiblioteca}
+            >
+              Mi biblioteca
+            </button>
+
+            <button
+              type="button"
+              className="navbar-biblioteca"
+              onClick={abrirReclamos}
+            >
+              Mis reclamos
+            </button>
+          </>
         )}
       </nav>
 
@@ -106,7 +121,7 @@ function Navbar({
                 onClick={abrirPerfil}
                 title="Abrir mi perfil"
               >
-               Hola, {usuario.nombre_usuario}
+                Hola, {usuario.nombre_usuario}
               </button>
             ) : (
               <span className="navbar-usuario">

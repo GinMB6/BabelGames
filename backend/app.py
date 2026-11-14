@@ -1,4 +1,3 @@
-
 from flask import Flask, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -11,6 +10,9 @@ from routes.carrito_routes import carrito_bp
 from routes.biblioteca_routes import biblioteca_bp
 from routes.adquisicion_routes import adquisicion_bp
 from routes.compra_routes import compra_bp
+from routes.reclamo_routes import reclamo_bp
+from routes.support_routes import support_bp
+
 
 app = Flask(__name__)
 
@@ -50,6 +52,16 @@ app.register_blueprint(
 
 app.register_blueprint(
     compra_bp,
+    url_prefix="/api"
+)
+
+app.register_blueprint(
+    reclamo_bp,
+    url_prefix="/api"
+)
+
+app.register_blueprint(
+    support_bp,
     url_prefix="/api"
 )
 
