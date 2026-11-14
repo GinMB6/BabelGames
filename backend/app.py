@@ -1,18 +1,19 @@
-from dao.conexion import obtener_conexion
+from flask import Flask, jsonify
+from flask_cors import CORS
+from routes.videojuego_routes import videojuego_bp
 
-try:
-    conexion = obtener_conexion()
-    print("✅ Conexión exitosa con PostgreSQL de Supabase")
+app = Flask(__name__)
+CORS(app)
 
-    cursor = conexion.cursor()
-    cursor.execute("SELECT current_database();")
+app.register_blueprint(videojuego_bp, url_prefix="/api")
 
-    nombre_bd = cursor.fetchone()[0]
-    print(f"📦 Base de datos conectada: {nombre_bd}")
 
-    cursor.close()
-    conexion.close()
+@app.route("/api", methods=["GET"])
+def inicio():
+    return jsonify({
+        "mensaje": "API de BabelGames funcionando correctamente"
+    })
 
-except Exception as error:
-    print("❌ Error al conectar con la base de datos:")
-    print(error)
+
+if __name__ == "__main__":
+    app.run(debug=True)
