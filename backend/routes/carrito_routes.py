@@ -1,8 +1,4 @@
 
-import os
-from functools import wraps
-
-import jwt
 from flask import Blueprint, jsonify, request, g
 
 from dao.carrito_dao import (
@@ -11,42 +7,12 @@ from dao.carrito_dao import (
     quitar_del_carrito
 )
 
+from routes.support_auth import requiere_rol
+
 carrito_bp = Blueprint("carrito", __name__)
 
 
-def requiere_cliente(funcion):
-    @wraps(funcion)
-    def protegida(*args, **kwargs):
-        encabezado = request.headers.get("Authorization", "")
-
-        if not encabezado.startswith("Bearer "):
-            return jsonify({"error": "Debes iniciar sesión"}), 401
-
-        token = encabezado.removeprefix("Bearer ").strip()
-
-        try:
-            datos = jwt.decode(
-                token,
-                os.environ["JWT_SECRET_KEY"],
-                algorithms=["HS256"]
-            )
-
-            if datos.get("rol") != "Cliente":
-                return jsonify({
-                    "error": "Acceso exclusivo para clientes"
-                }), 403
-
-            g.id_usuario = int(datos["sub"])
-
-        except (jwt.InvalidTokenError, ValueError, KeyError):
-            return jsonify({
-                "error": "Sesión inválida o vencida"
-            }), 401
-
-        return funcion(*args, **kwargs)
-
-    return protegida
-
+requiere_cliente = requiere_rol("Cliente")
 
 @carrito_bp.route("/carrito", methods=["GET"])
 @requiere_cliente

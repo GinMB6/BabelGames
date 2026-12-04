@@ -1,5 +1,5 @@
-
 import { useState, type FormEvent } from "react";
+import { api } from "../api";
 
 export interface UsuarioSesion {
   id_usuario: number;
@@ -14,154 +14,89 @@ interface Props {
   alAutenticar: (usuario: UsuarioSesion, token: string) => void;
 }
 
-function Autenticacion({ modoInicial, volver, alAutenticar }: Props) {
+type Verificacion = { verificacion: string; proposito: "registro" | "login" | "activacion" };
+type Sesion = { usuario: UsuarioSesion; token: string };
+
+export default function Autenticacion({ modoInicial, volver, alAutenticar }: Props) {
   const [modo, setModo] = useState(modoInicial);
-  const [nombre, setNombre] = useState("");
-  const [correo, setCorreo] = useState("");
-  const [contrasena, setContrasena] = useState("");
-  const [fecha, setFecha] = useState("");
+  const [verificacion, setVerificacion] = useState<Verificacion | null>(null);
+  const [identificador, setIdentificador] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
+  const personal = /^[AT]\d+$/i.test(identificador.trim());
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setError("");
     setCargando(true);
-
+    const campos = Object.fromEntries(new FormData(evento.currentTarget));
     try {
-      const respuesta = await fetch(
-        `http://127.0.0.1:5000/api/auth/${modo === "login" ? "login" : "registro"}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            modo === "login"
-              ? { correo, contrasena }
-              : {
-                  nombre_usuario: nombre,
-                  correo,
-                  contrasena,
-                  fecha_nacimiento: fecha
-                }
-          )
-        }
-      );
-
-      const datos = await respuesta.json();
-
-      if (!respuesta.ok) {
-        throw new Error(datos.error || "Ocurrió un error");
+      if (verificacion) {
+        const sesion = await api<Sesion>("/auth/verificar", undefined, {
+          method: "POST", body: JSON.stringify({ ...verificacion, ...campos }),
+        });
+        alAutenticar(sesion.usuario, sesion.token);
+      } else {
+        setVerificacion(await api<Verificacion>(`/auth/${modo}`, undefined, {
+          method: "POST", body: JSON.stringify(campos),
+        }));
       }
-
-      alAutenticar(datos.usuario, datos.token);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Error de conexión"
-      );
+      setError((err as Error).message);
     } finally {
       setCargando(false);
     }
   }
 
+  const registro = modo === "registro";
   return (
     <main className="auth-pagina">
       <div className="auth-contenedor">
-        <button className="detalle-volver" onClick={volver}>
-          ← Volver a la tienda
-        </button>
-
+        <button className="detalle-volver" onClick={volver}>← Volver a la tienda</button>
         <div className="auth-tarjeta">
-          <span className="section-tag">BABELGAMES</span>
-          <h1>
-            {modo === "login" ? "Iniciar sesión" : "Crear cuenta"}
-          </h1>
-          <p className="auth-subtitulo">
-            {modo === "login"
-              ? "Bienvenido de nuevo a BabelGames."
-              : "Regístrate y comienza tu aventura."}
-          </p>
-
-          <form onSubmit={enviar} className="auth-formulario">
-            {modo === "registro" && (
-              <label>
-                Nombre de usuario
-                <input
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  minLength={3}
-                  maxLength={50}
-                  required
-                />
+          <h1>{verificacion ? "Verifica tu correo" : registro ? "Crear cuenta" : "Iniciar sesión"}</h1>
+          {verificacion && <p>Ingresa el código de seis dígitos que enviamos a tu correo.</p>}
+          <form key={verificacion?.verificacion || modo} className="auth-formulario" onSubmit={enviar}>
+            {verificacion ? <>
+              <label>Código
+                <input name="codigo" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required />
               </label>
-            )}
-
-            <label>
-              Correo electrónico
-              <input
-                type="email"
-                value={correo}
-                onChange={(e) => setCorreo(e.target.value)}
-                required
-              />
-            </label>
-
-            <label>
-              Contraseña
-              <input
-                type="password"
-                value={contrasena}
-                onChange={(e) => setContrasena(e.target.value)}
-                minLength={modo === "registro" ? 8 : undefined}
-                required
-              />
-            </label>
-
-            {modo === "registro" && (
-              <label>
-                Fecha de nacimiento
-                <input
-                  type="date"
-                  value={fecha}
-                  max={new Date().toISOString().slice(0, 10)}
-                  onChange={(e) => setFecha(e.target.value)}
-                  required
-                />
+              {verificacion.proposito === "activacion" && <label>Crea tu contraseña
+                <input name="contrasena" type="password" autoComplete="new-password" minLength={8} required />
+              </label>}
+            </> : <>
+              {registro && <label>Nombre de usuario
+                <input name="nombre_usuario" autoComplete="username" minLength={3} maxLength={50} required />
+              </label>}
+              <label>{registro ? "Correo electrónico" : "Correo o código de personal"}
+                <input name="correo" type={registro ? "email" : "text"} value={identificador}
+                  onChange={(e) => setIdentificador(e.target.value)} autoComplete={registro ? "email" : "username"} required />
               </label>
-            )}
-
-            {error && <p className="auth-error">{error}</p>}
-
-            <button
-              className="auth-enviar"
-              type="submit"
-              disabled={cargando}
-            >
-              {cargando
-                ? "Procesando..."
-                : modo === "login"
-                  ? "Iniciar sesión"
-                  : "Crear cuenta"}
+              <label>Contraseña
+                <input name="contrasena" type="password" minLength={registro ? 8 : undefined}
+                  autoComplete={registro ? "new-password" : "current-password"} required={registro || !personal} />
+              </label>
+              {!registro && personal && <p>Si es tu primer acceso, puedes dejar la contraseña vacía.</p>}
+              {registro && <label>Fecha de nacimiento
+                <input name="fecha_nacimiento" type="date" max={new Date().toISOString().slice(0, 10)} required />
+              </label>}
+            </>}
+            {error && <p className="auth-error" role="alert">{error}</p>}
+            <button className="auth-enviar" disabled={cargando}>
+              {cargando ? "Procesando…" : verificacion ? "Verificar" : registro ? "Crear cuenta" : "Continuar"}
             </button>
           </form>
-
-          <p className="auth-cambiar">
-            {modo === "login"
-              ? "¿Todavía no tienes una cuenta?"
-              : "¿Ya tienes una cuenta?"}{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setModo(modo === "login" ? "registro" : "login");
-                setError("");
-              }}
-            >
-              {modo === "login" ? "Regístrate" : "Inicia sesión"}
+          <div className="auth-cambiar">
+            <button type="button" disabled={cargando} onClick={() => {
+              if (verificacion) setVerificacion(null);
+              else { setModo(registro ? "login" : "registro"); setIdentificador(""); }
+              setError("");
+            }}>
+              {verificacion ? "Volver para solicitar otro código" : registro ? "Inicia sesión" : "Regístrate"}
             </button>
-          </p>
+          </div>
         </div>
       </div>
     </main>
   );
 }
-
-export default Autenticacion;

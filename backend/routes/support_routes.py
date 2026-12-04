@@ -15,10 +15,12 @@ support_bp = Blueprint("support", __name__)
 @support_bp.get("/support/reclamos")
 @requiere_rol("Soporte")
 def listar():
-    reclamos = listar_reclamos_support()
+    pagina = max(1, min(100000, request.args.get("pagina", default=1, type=int)))
+    filtro = request.args.get("estado")
+    reclamos = listar_reclamos_support(pagina, filtro if filtro in ESTADOS else None)
 
     return jsonify({
-        "reclamos": reclamos
+        "reclamos": reclamos[:10], "hay_mas": len(reclamos) > 10
     }), 200
 
 

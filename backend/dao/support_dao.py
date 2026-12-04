@@ -10,7 +10,7 @@ ESTADOS = (
 )
 
 
-def listar_reclamos_support():
+def listar_reclamos_support(pagina=1, estado=None):
     conexion = obtener_conexion()
 
     try:
@@ -34,14 +34,16 @@ def listar_reclamos_support():
                     ON u.id_usuario = r.id_usuario
                 LEFT JOIN Videojuego v
                     ON v.id_videojuego = r.id_videojuego
+                WHERE (%s IS NULL OR r.estado = %s)
                 ORDER BY
                     CASE r.estado
                         WHEN 'Pendiente' THEN 0
                         WHEN 'En revisión' THEN 1
                         ELSE 2
                     END,
-                    r.fecha_reclamo DESC
-            """)
+                    r.fecha_reclamo DESC, r.id_reclamo DESC
+                LIMIT 11 OFFSET %s
+            """, (estado, estado, (pagina - 1) * 10))
 
             reclamos = []
 
@@ -125,9 +127,9 @@ def actualizar_reclamo_support(
                     id_usuario_responsable,
                     accion,
                     descripcion,
-                    id_reclamo
+                    id_reclamo, estado_anterior, estado_nuevo
                 )
-                VALUES (%s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s)
             """, (
                 id_agente,
                 "Actualizar reclamo",
@@ -137,7 +139,9 @@ def actualizar_reclamo_support(
                     f"respuesta actualizada: "
                     f"{respuesta is not None}"
                 ),
-                id_reclamo
+                id_reclamo,
+                anterior[0] if anterior[0] != nuevo_estado else None,
+                nuevo_estado if anterior[0] != nuevo_estado else None
             ))
 
         conexion.commit()

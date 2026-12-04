@@ -9,6 +9,10 @@ export interface Videojuego {
   precio: number;
   es_gratuito: boolean;
   portada: string | null;
+  banner?: string | null;
+  generos?: string[];
+  valoracion?: number;
+  popularidad?: number;
 }
 
 interface Props {
@@ -32,7 +36,7 @@ function VideojuegoCard({ videojuego, verDetalle }: Props) {
         ) : (
           <div className="sin-imagen">
             <span>🎮</span>
-            <p>Insertar imagen</p>
+            <p>{videojuego.nombre}</p>
           </div>
         )}
       </div>
@@ -43,6 +47,7 @@ function VideojuegoCard({ videojuego, verDetalle }: Props) {
         </p>
 
         <h3>{videojuego.nombre}</h3>
+        {Boolean(videojuego.valoracion) && <p aria-label="Valoración promedio">★ {videojuego.valoracion?.toFixed(1)} / 5</p>}
 
         <p className="descripcion">
           {videojuego.descripcion_corta}

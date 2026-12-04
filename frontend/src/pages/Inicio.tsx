@@ -1,93 +1,106 @@
+import { useEffect, useState } from "react";
+import VideojuegoCard, { type Videojuego } from "../components/VideojuegoCard";
+import Paginacion from "../components/Paginacion";
+import { api } from "../api";
 
-import VideojuegoCard, {
-  type Videojuego
-} from "../components/VideojuegoCard";
-
-interface InicioProps {
+interface Props {
   videojuegos: Videojuego[];
   busqueda: string;
   cargando: boolean;
   error: string;
+  token?: string;
   verDetalle: (id: number) => void;
 }
 
-function Inicio({
-  videojuegos,
-  busqueda,
-  cargando,
-  error,
-  verDetalle
-}: InicioProps) {
+const POR_PAGINA = 12;
+
+export default function Inicio({ videojuegos, busqueda, cargando, error, token, verDetalle }: Props) {
+  const [genero, setGenero] = useState("");
+  const [precio, setPrecio] = useState("");
+  const [valoracion, setValoracion] = useState("0");
+  const [orden, setOrden] = useState("popularidad");
+  const [paginacion, setPaginacion] = useState({ busqueda: "", pagina: 1 });
+  const [recomendaciones, setRecomendaciones] = useState<Videojuego[]>([]);
+  const [recomendacionError, setRecomendacionError] = useState("");
+  const pagina = paginacion.busqueda === busqueda ? paginacion.pagina : 1;
+  const cambiar = (nueva: number) => setPaginacion({ busqueda, pagina: nueva });
+
+  useEffect(() => {
+    if (!token) return;
+    const controlador = new AbortController();
+    api<{ videojuegos: Videojuego[] }>("/recomendaciones", token, { signal: controlador.signal })
+      .then((datos) => setRecomendaciones(datos.videojuegos))
+      .catch(() => {
+        if (!controlador.signal.aborted) setRecomendacionError("No se pudieron cargar las recomendaciones.");
+      });
+    return () => controlador.abort();
+  }, [token]);
+
+  const generos = [...new Set(videojuegos.flatMap((juego) => juego.generos ?? []))].sort();
+  const populares = [...videojuegos].sort((a, b) => (b.popularidad ?? 0) - (a.popularidad ?? 0));
   const filtrados = videojuegos.filter((juego) =>
-    juego.nombre.toLowerCase().includes(busqueda.toLowerCase())
-  );
+    juego.nombre.toLocaleLowerCase().includes(busqueda.trim().toLocaleLowerCase()) &&
+    (!genero || juego.generos?.includes(genero)) &&
+    (!precio || juego.precio <= Number(precio)) &&
+    (juego.valoracion ?? 0) >= Number(valoracion)
+  ).sort((a, b) => orden === "precio-asc" ? a.precio - b.precio :
+    orden === "precio-desc" ? b.precio - a.precio : (b.popularidad ?? 0) - (a.popularidad ?? 0));
+  const explorando = Boolean(busqueda.trim() || genero || precio || Number(valoracion));
+  const destacados = [...populares].sort((a, b) => Number(Boolean(b.banner || b.portada)) - Number(Boolean(a.banner || a.portada))).slice(0, 3);
 
-  return (
-    <main id="inicio">
-      <section className="hero">
-        <div className="hero-contenido">
-          <span className="hero-tag">
-            BIENVENIDO A BABELGAMES
-          </span>
+  function franja(titulo: string, juegos: Videojuego[]) {
+    return <section className="tienda" key={titulo}>
+      <h2>{titulo}</h2>
+      <div className="franja-juegos">
+        {juegos.map((juego) => <VideojuegoCard key={juego.id_videojuego} videojuego={juego} verDetalle={verDetalle} />)}
+      </div>
+    </section>;
+  }
 
-          <h1>
-            Tu próxima aventura
-            <span> comienza aquí.</span>
-          </h1>
-
-          <p>
-            Explora nuevos mundos, descubre grandes historias
-            y encuentra tu próximo videojuego favorito.
-          </p>
-
-          <a href="#tienda" className="btn-explorar">
-            Explorar videojuegos
-          </a>
+  return <main id="inicio">
+    {!explorando && destacados.length > 0 && <section className="tienda">
+      <h1>Destacados</h1>
+      <div className="panel-destacados">
+        {destacados.map((juego) => <button key={juego.id_videojuego}
+          type="button" onClick={() => verDetalle(juego.id_videojuego)}>
+          {(juego.banner || juego.portada) && <img src={(juego.banner || juego.portada)!} alt="" />}
+          <strong>{juego.nombre}</strong>
+        </button>)}
+      </div>
+    </section>}
+    <section id="tienda" className="tienda">
+      <h2>Catálogo</h2>
+      <div className="filtros-catalogo">
+        <label>Género<select aria-label="Género" value={genero} onChange={(e) => { setGenero(e.target.value); cambiar(1); }}>
+          <option value="">Todos</option>{generos.map((g) => <option key={g}>{g}</option>)}
+        </select></label>
+        <label>Precio máximo (S/)<input type="number" min={0} step="0.01" value={precio}
+          onChange={(e) => { setPrecio(e.target.value); cambiar(1); }} /></label>
+        <label>Valoración mínima<select aria-label="Valoración mínima" value={valoracion} onChange={(e) => { setValoracion(e.target.value); cambiar(1); }}>
+          <option value="0">Cualquiera</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} estrellas</option>)}
+        </select></label>
+        <label>Orden<select aria-label="Orden del catálogo" value={orden} onChange={(e) => { setOrden(e.target.value); cambiar(1); }}>
+          <option value="popularidad">Popularidad</option><option value="precio-asc">Menor precio</option>
+          <option value="precio-desc">Mayor precio</option>
+        </select></label>
+      </div>
+      {cargando && <p role="status">Cargando videojuegos…</p>}
+      {error && <p role="alert">{error}</p>}
+      {!cargando && !error && <>
+        <p>{filtrados.length} videojuegos</p>
+        {filtrados.length === 0 && <p>No hay videojuegos que coincidan con los filtros.</p>}
+        <div className="grid-videojuegos">
+          {filtrados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map((juego) =>
+            <VideojuegoCard key={juego.id_videojuego} videojuego={juego} verDetalle={verDetalle} />)}
         </div>
-      </section>
-
-      <section id="tienda" className="tienda">
-        <div className="section-header">
-          <div>
-            <span className="section-tag">
-              NUESTRO CATÁLOGO
-            </span>
-            <h2>Explora nuestros videojuegos</h2>
-          </div>
-
-          <span className="contador">
-            {filtrados.length} videojuegos
-          </span>
-        </div>
-
-        {cargando && (
-          <p className="estado">Cargando videojuegos...</p>
-        )}
-
-        {error && (
-          <p className="estado error">{error}</p>
-        )}
-
-        {!cargando && !error && (
-          filtrados.length > 0 ? (
-            <div className="grid-videojuegos">
-              {filtrados.map((juego) => (
-                <VideojuegoCard
-                  key={juego.id_videojuego}
-                  videojuego={juego}
-                  verDetalle={verDetalle}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="estado">
-              No encontramos videojuegos con ese nombre.
-            </p>
-          )
-        )}
-      </section>
-    </main>
-  );
+        <Paginacion pagina={pagina} hayMas={filtrados.length > pagina * POR_PAGINA} cambiar={cambiar} />
+      </>}
+    </section>
+    {!explorando && !cargando && !error && <>
+      {token && recomendacionError && <p className="tienda" role="alert">{recomendacionError}</p>}
+      {token && recomendaciones.length > 0 && franja("Recomendados para ti", recomendaciones)}
+      {populares.some((juego) => juego.popularidad) && franja("Más vendidos", populares.filter((juego) => juego.popularidad).slice(0, 8))}
+      {generos.map((g) => franja(g, populares.filter((juego) => juego.generos?.includes(g)).slice(0, 8)))}
+    </>}
+  </main>;
 }
-
-export default Inicio;

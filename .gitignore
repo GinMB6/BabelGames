@@ -34,3 +34,11 @@ backend/.env.*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Variables de entorno generales
+.env
+.env.*
+!.env.example
+
+# Cache de Python
+__pycache__/

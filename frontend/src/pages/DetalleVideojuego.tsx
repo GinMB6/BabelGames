@@ -1,7 +1,8 @@
+import { api } from "../api";
 
 import { useEffect, useRef, useState } from "react";
 
-const API_URL = "http://127.0.0.1:5000/api";
+import { API_URL } from "../api";
 
 interface Requisitos {
   so: string;
@@ -49,13 +50,9 @@ function Imagen({
   alt: string;
   className: string;
 }) {
-  const [fallo, setFallo] = useState(false);
+  const [imagenFallida, setImagenFallida] = useState<string | null>(null);
 
-  useEffect(() => {
-    setFallo(false);
-  }, [src]);
-
-  if (!src || fallo) {
+  if (!src || src === imagenFallida) {
     return (
       <div className={`${className} detalle-sin-imagen`}>
         🎮 Imagen pendiente
@@ -68,7 +65,7 @@ function Imagen({
       className={className}
       src={src}
       alt={alt}
-      onError={() => setFallo(true)}
+      onError={() => setImagenFallida(src)}
     />
   );
 }
@@ -92,6 +89,7 @@ function DetalleVideojuego({
   >(null);
 
   const [cargandoInstalacion, setCargandoInstalacion] = useState(false);
+  const [valoracionMensaje, setValoracionMensaje] = useState("");
   const [instalando, setInstalando] = useState(false);
   const [progreso, setProgreso] = useState(0);
   const [errorInstalacion, setErrorInstalacion] = useState("");
@@ -451,6 +449,19 @@ function DetalleVideojuego({
                         </p>
                       )}
 
+                      <label>Tu valoración
+                        <select aria-label="Tu valoración" defaultValue="" onChange={(e) => {
+                          if (!token || !e.target.value) return;
+                          api<{ mensaje: string }>(`/videojuegos/${idVideojuego}/valoracion`, token, {
+                            method: "PUT", body: JSON.stringify({ puntuacion: Number(e.target.value) }),
+                          }).then((datos) => setValoracionMensaje(datos.mensaje))
+                            .catch((err: Error) => setValoracionMensaje(err.message));
+                        }}>
+                          <option value="" disabled>Selecciona estrellas</option>
+                          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}
+                        </select>
+                      </label>
+                      {valoracionMensaje && <p role="status">{valoracionMensaje}</p>}
                       {!cargandoInstalacion &&
                         estadoDescarga === "No descargado" &&
                         !instalando && (
@@ -459,7 +470,7 @@ function DetalleVideojuego({
                             className="btn-agregar-carrito"
                             onClick={instalarVideojuego}
                           >
-                            ⬇ Instalar videojuego
+                            ⬇ Simular instalación
                           </button>
                         )}
 
@@ -499,13 +510,13 @@ function DetalleVideojuego({
                         estadoDescarga === "Descargado" && (
                           <>
                             <p className="instalacion-exito">
-                              ✓ Videojuego instalado
+                              ✓ Instalación simulada
                             </p>
 
                             <button
                               type="button"
                               className="btn-abrir-juego"
-                              title="Botón referencial del proyecto académico"
+                              onClick={() => setErrorInstalacion("Juego iniciado en la simulación académica.")}
                             >
                               ▶ Abrir juego
                             </button>
