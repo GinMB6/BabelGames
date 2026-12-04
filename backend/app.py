@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -12,16 +14,16 @@ from routes.adquisicion_routes import adquisicion_bp
 from routes.compra_routes import compra_bp
 from routes.reclamo_routes import reclamo_bp
 from routes.support_routes import support_bp
+from routes.gestion_routes import gestion_bp
+from routes.admin_catalogo import admin_catalogo_bp
+from services.verificacion import VerificacionError
 
 
 app = Flask(__name__)
 
 CORS(app, resources={
     r"/api/*": {
-        "origins": [
-            "http://localhost:5173",
-            "http://127.0.0.1:5173"
-        ]
+        "origins": os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     }
 })
 
@@ -66,6 +68,15 @@ app.register_blueprint(
 )
 
 
+app.register_blueprint(gestion_bp, url_prefix="/api")
+app.register_blueprint(admin_catalogo_bp, url_prefix="/api")
+
+
+@app.errorhandler(VerificacionError)
+def error_verificacion(error):
+    return jsonify(error=str(error)), error.estado
+
+
 @app.route("/api", methods=["GET"])
 def inicio():
     return jsonify({
@@ -74,4 +85,4 @@ def inicio():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

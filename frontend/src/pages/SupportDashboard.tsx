@@ -1,7 +1,11 @@
-import { useEffect, useState } from "react";
+import EvidenciasReclamo from "../components/EvidenciasReclamo";
+import HistorialReclamo from "../components/HistorialReclamo";
+import Paginacion from "../components/Paginacion";
+import RegistroPaginado from "../components/RegistroPaginado";
+import { useCallback, useEffect, useState } from "react";
 import "../styles/support.css";
 
-const API = "http://127.0.0.1:5000/api";
+import { API_URL as API } from "../api";
 
 type Reclamo = {
   id_reclamo: number;
@@ -33,6 +37,10 @@ export default function SupportDashboard({
   salir
 }: Props) {
   const [reclamos, setReclamos] = useState<Reclamo[]>([]);
+  const [pagina, setPagina] = useState(1);
+  const [hayMas, setHayMas] = useState(false);
+  const [verClientes, setVerClientes] = useState(false);
+  const [cliente, setCliente] = useState<number | null>(null);
   const [filtro, setFiltro] = useState("Todos");
 
   const [seleccionado, setSeleccionado] =
@@ -46,10 +54,10 @@ export default function SupportDashboard({
   const [mensaje, setMensaje] = useState("");
   const [guardando, setGuardando] = useState(false);
 
-  async function cargar() {
+  const cargar = useCallback(async () => {
     try {
       const respuestaAPI = await fetch(
-        `${API}/support/reclamos`,
+        `${API}/support/reclamos?pagina=${pagina}&estado=${encodeURIComponent(filtro)}`,
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -66,6 +74,7 @@ export default function SupportDashboard({
       }
 
       setReclamos(datos.reclamos || []);
+      setHayMas(Boolean(datos.hay_mas));
     } catch (err) {
       setError(
         err instanceof Error
@@ -73,11 +82,13 @@ export default function SupportDashboard({
           : "Error de conexión"
       );
     }
-  }
+  }, [token, pagina, filtro]);
 
   useEffect(() => {
-    void cargar();
-  }, [token]);
+    let activo = true;
+    void Promise.resolve().then(() => { if (activo) return cargar(); });
+    return () => { activo = false; };
+  }, [cargar]);
 
   function elegir(reclamo: Reclamo) {
     setSeleccionado(reclamo.id_reclamo);
@@ -202,16 +213,35 @@ export default function SupportDashboard({
         </p>
       )}
 
+      <button type="button" aria-expanded={verClientes} onClick={() => setVerClientes((actual) => !actual)}>
+        {verClientes ? "Ocultar clientes" : "Consultar clientes y movimientos"}
+      </button>
+      {verClientes && <section className="support-panel">
+        <h2>Clientes</h2>
+        <RegistroPaginado ruta="/support/usuarios" token={token}
+          columnas={[["nombre_usuario", "Cliente"], ["correo", "Correo"], ["estado_cuenta", "Cuenta activa"]]}
+          seleccionar={(fila) => setCliente(Number(fila.id_usuario))} />
+        {cliente !== null && <>
+          <h3>Compras del cliente #{cliente}</h3>
+          <RegistroPaginado key={cliente} ruta={`/support/usuarios/${cliente}/movimientos`} token={token}
+            columnas={[["id_compra", "Compra"], ["total", "Total"], ["estado", "Estado"], ["fecha_compra", "Fecha"]]} />
+        </>}
+      </section>}
+      {seleccionado !== null && <section className="support-panel" key={seleccionado}>
+        <HistorialReclamo id={seleccionado} token={token} />
+        <EvidenciasReclamo id={seleccionado} token={token} />
+      </section>}
       <div className="support-columnas">
         <section className="support-panel">
           <h2>Solicitudes</h2>
+          <Paginacion pagina={pagina} hayMas={hayMas} cambiar={setPagina} />
 
           <label>
             Filtrar por estado
 
             <select
               value={filtro}
-              onChange={(e) => setFiltro(e.target.value)}
+              onChange={(e) => { setFiltro(e.target.value); setPagina(1); }}
             >
               {["Todos", ...ESTADOS].map((valor) => (
                 <option key={valor} value={valor}>

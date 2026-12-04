@@ -1,8 +1,11 @@
+import ConfiguracionPerfil from "../components/ConfiguracionPerfil";
+import Paginacion from "../components/Paginacion";
+import { descargarComprobante } from "../api";
 
 import { useEffect, useState } from "react";
 import type { UsuarioSesion } from "./Autenticacion";
 
-const API_URL = "http://127.0.0.1:5000/api";
+import { API_URL } from "../api";
 
 type Seccion = "perfil" | "compras" | "configuracion";
 
@@ -61,6 +64,7 @@ function Perfil({
   abrirBiblioteca
 }: PerfilProps) {
   const [seccion, setSeccion] = useState<Seccion>("perfil");
+  const [pagina, setPagina] = useState(1);
   const [compras, setCompras] = useState<Compra[]>([]);
   const [cargandoCompras, setCargandoCompras] = useState(false);
   const [errorCompras, setErrorCompras] = useState("");
@@ -332,7 +336,8 @@ function Perfil({
                         </button>
                       </div>
 
-                      {compras.map((compra) => {
+                      <Paginacion pagina={pagina} hayMas={compras.length > pagina * 10} cambiar={setPagina} />
+                      {compras.slice((pagina - 1) * 10, pagina * 10).map((compra) => {
                         const abierta =
                           compraAbierta === compra.id_compra;
 
@@ -417,6 +422,9 @@ function Perfil({
 
                             {abierta && (
                               <div className="historial-detalle">
+                                {compra.estado === "Completada" && <button type="button" onClick={() => {
+                                  descargarComprobante(compra.id_compra, token).catch((err: Error) => window.alert(err.message));
+                                }}>Descargar comprobante PDF</button>}
                                 <h4>Videojuegos incluidos</h4>
 
                                 {compra.videojuegos.map(
@@ -502,19 +510,7 @@ function Perfil({
                   </p>
                 </div>
 
-                <div className="perfil-vacio">
-                  <span className="perfil-vacio-icono">
-                    ⚙️
-                  </span>
-
-                  <h3>Próximamente</h3>
-
-                  <p>
-                    Aquí implementaremos la edición
-                    de información personal y las
-                    opciones de seguridad.
-                  </p>
-                </div>
+                <ConfiguracionPerfil token={token} />
               </>
             )}
           </section>

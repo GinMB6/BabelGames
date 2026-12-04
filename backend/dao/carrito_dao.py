@@ -66,7 +66,7 @@ def agregar_al_carrito(id_usuario, id_videojuego):
             cursor.execute("""
                 SELECT id_videojuego
                 FROM Videojuego
-                WHERE id_videojuego = %s
+                WHERE id_videojuego = %s AND visible
             """, (id_videojuego,))
 
             if cursor.fetchone() is None:

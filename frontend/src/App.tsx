@@ -11,11 +11,12 @@ import Carrito from "./pages/Carrito";
 import Biblioteca from "./pages/Biblioteca";
 import Perfil from "./pages/Perfil";
 import Reclamos from "./pages/Reclamos";
+import AdminDashboard from "./pages/AdminDashboard";
 import SupportDashboard from "./pages/SupportDashboard";
 
 import type { Videojuego } from "./components/VideojuegoCard";
 
-const API_URL = "http://127.0.0.1:5000/api";
+import { API_URL } from "./api";
 const CLAVE_SESION = "babelgames_token";
 
 type Pantalla =
@@ -351,6 +352,10 @@ function App() {
     }
   }
 
+  if (!verificandoSesion && usuario?.rol === "Administrador" && token) {
+    return <AdminDashboard token={token} salir={cerrarSesion} />;
+  }
+
   // Los trabajadores de Soporte tienen
   // una interfaz independiente del Cliente.
   if (
@@ -403,6 +408,7 @@ function App() {
 
       {pantalla === "inicio" && (
         <Inicio
+          token={usuario?.rol === "Cliente" ? token ?? undefined : undefined}
           videojuegos={videojuegos}
           busqueda={busqueda}
           cargando={cargando}

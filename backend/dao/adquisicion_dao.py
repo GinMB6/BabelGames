@@ -28,7 +28,7 @@ def adquirir_videojuego_gratuito(id_usuario, id_videojuego):
                 """
                 SELECT es_gratuito, precio
                 FROM Videojuego
-                WHERE id_videojuego = %s
+                WHERE id_videojuego = %s AND visible
                 """,
                 (id_videojuego,)
             )

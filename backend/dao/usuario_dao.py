@@ -72,3 +72,14 @@ def buscar_usuario_por_id(id_usuario):
 
     finally:
         conexion.close()
+
+
+def buscar_personal(codigo):
+    from contextlib import closing
+    with closing(obtener_conexion()) as conexion, conexion.cursor() as cursor:
+        cursor.execute("""
+            SELECT u.id_usuario,u.nombre_usuario,u.correo,u.contrasena,u.estado_cuenta,
+                   r.nombre_rol,u.activacion_pendiente
+            FROM Usuario u JOIN Rol r USING(id_rol) WHERE u.codigo_personal=%s
+        """, (codigo,))
+        return cursor.fetchone()

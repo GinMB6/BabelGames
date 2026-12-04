@@ -18,7 +18,12 @@ def obtener_videojuegos():
             "fecha_lanzamiento": juego[4].isoformat(),
             "precio": float(juego[5]),
             "es_gratuito": juego[6],
-            "portada": juego[7]
+            "portada": juego[7],
+            "generos": juego[8],
+            "valoracion": float(juego[9]),
+            "popularidad": juego[10],
+            "etiquetas": juego[11],
+            "banner": juego[12]
         })
 
     return resultado

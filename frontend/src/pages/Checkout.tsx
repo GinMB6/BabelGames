@@ -10,10 +10,11 @@ interface Props {
     id_compra: number;
     total: number;
     cantidad: number;
+    correo_enviado: boolean;
   }) => void;
 }
 
-const API_URL = "http://127.0.0.1:5000/api";
+import { API_URL } from "../api";
 
 function Checkout({
   token,
@@ -22,6 +23,8 @@ function Checkout({
   cancelar,
   compraExitosa
 }: Props) {
+  const [verificacion, setVerificacion] = useState("");
+  const [codigo, setCodigo] = useState("");
   const [numero, setNumero] = useState("");
   const [titular, setTitular] = useState("");
   const [vencimiento, setVencimiento] = useState("");
@@ -103,14 +106,14 @@ function Checkout({
 
     try {
       const respuesta = await fetch(
-        `${API_URL}/compras/simular`,
+        `${API_URL}/compras/${verificacion ? "simular" : "codigo"}`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ escenario })
+          body: JSON.stringify(verificacion ? { verificacion, codigo } : { escenario })
         }
       );
 
@@ -122,6 +125,13 @@ function Checkout({
         );
       }
 
+      if (!verificacion) {
+        setVerificacion(datos.verificacion);
+        return;
+      }
+
+      setVerificacion("");
+      setCodigo("");
       if (!datos.aprobada) {
         setRechazada(true);
         setError(
@@ -134,6 +144,7 @@ function Checkout({
       compraExitosa({
         id_compra: datos.id_compra,
         total: datos.total,
+        correo_enviado: datos.correo_enviado,
         cantidad: datos.cantidad
       });
     } catch (err) {
@@ -173,6 +184,7 @@ function Checkout({
             autoComplete="off"
             placeholder="4242 4242 4242 4242"
             value={numero}
+                readOnly={Boolean(verificacion)}
             onChange={(e) =>
               setNumero(formatearNumero(e.target.value))
             }
@@ -190,6 +202,7 @@ function Checkout({
             placeholder="Nombre Apellido"
             maxLength={80}
             value={titular}
+                readOnly={Boolean(verificacion)}
             onChange={(e) => setTitular(e.target.value)}
             required
           />
@@ -208,6 +221,7 @@ function Checkout({
                 placeholder="MM/AA"
                 maxLength={5}
                 value={vencimiento}
+                readOnly={Boolean(verificacion)}
                 onChange={(e) =>
                   setVencimiento(
                     formatearVencimiento(e.target.value)
@@ -230,6 +244,7 @@ function Checkout({
                 placeholder="123"
                 maxLength={3}
                 value={cvv}
+                readOnly={Boolean(verificacion)}
                 onChange={(e) =>
                   setCvv(
                     e.target.value.replace(/\D/g, "")
@@ -239,6 +254,16 @@ function Checkout({
               />
             </div>
           </div>
+
+          {verificacion && <div className="checkout-campos">
+            <label>Código de compra enviado a tu correo
+              <input value={codigo} onChange={(e) => setCodigo(e.target.value)} inputMode="numeric"
+                autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
+            </label>
+            <button type="button" disabled={procesando} onClick={() => { setVerificacion(""); setCodigo(""); setError(""); }}>
+              Solicitar otro código
+            </button>
+          </div>}
 
           <div className="checkout-tarjetas-prueba">
             <strong>Tarjetas para probar</strong>
@@ -279,7 +304,7 @@ function Checkout({
           >
             {procesando
               ? "Procesando pago..."
-              : `Pagar S/ ${total.toFixed(2)} (simulado)`}
+              : verificacion ? "Confirmar pago de prueba" : "Enviar código de compra"}
           </button>
 
           <button

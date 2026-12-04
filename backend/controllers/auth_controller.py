@@ -1,12 +1,14 @@
 
 import os
+import re
 from datetime import datetime, timedelta, timezone, date
 
 import bcrypt
 import jwt
 from psycopg2.errors import UniqueViolation
 
-from dao.usuario_dao import buscar_por_correo, registrar_usuario
+from dao.usuario_dao import buscar_por_correo, registrar_usuario, buscar_personal
+from services.verificacion import emitir
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -34,7 +36,7 @@ def registrar(datos):
     if len(nombre) < 3 or len(nombre) > 50:
         return {"error": "El usuario debe tener entre 3 y 50 caracteres"}, 400
 
-    if "@" not in correo or len(correo) > 254:
+    if len(correo) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", correo):
         return {"error": "Correo electrónico inválido"}, 400
 
     if len(contrasena) < 8 or len(contrasena.encode("utf-8")) > 72:
@@ -52,35 +54,39 @@ def registrar(datos):
         bcrypt.gensalt()
     ).decode("utf-8")
 
+    return emitir(correo, "registro", {
+        "nombre": nombre, "correo": correo, "hash": hash_contrasena,
+        "fecha": fecha.isoformat(),
+    })
+
+
+def completar_registro(datos):
     try:
-        usuario = registrar_usuario(
-            nombre, correo, hash_contrasena, fecha
-        )
+        usuario = registrar_usuario(datos["nombre"], datos["correo"], datos["hash"], datos["fecha"])
     except UniqueViolation:
         return {"error": "El correo o usuario ya está registrado"}, 409
-    except ValueError as error:
-        return {"error": str(error)}, 500
+    return sesion(*usuario, "Cliente"), 201
 
+
+def sesion(id_usuario, nombre, correo, rol):
     return {
-        "mensaje": "Cuenta creada correctamente",
-        "usuario": {
-            "id_usuario": usuario[0],
-            "nombre_usuario": usuario[1],
-            "correo": usuario[2],
-            "rol": "Cliente"
-        },
-        "token": generar_token(usuario[0], "Cliente")
-    }, 201
+        "token": generar_token(id_usuario, rol),
+        "usuario": {"id_usuario": id_usuario, "nombre_usuario": nombre, "correo": correo, "rol": rol},
+    }
 
 
 def iniciar_sesion(datos):
     correo = str(datos.get("correo") or "").strip().lower()
     contrasena = str(datos.get("contrasena") or "")
 
-    if not correo or not contrasena:
+    personal = buscar_personal(correo.upper()) if "@" not in correo else None
+    if personal and personal[6]:
+        return emitir(personal[2], "activacion", {"id_usuario": personal[0]})
+
+    if not correo or not contrasena or len(contrasena.encode()) > 72:
         return {"error": "Ingresa correo y contraseña"}, 400
 
-    usuario = buscar_por_correo(correo)
+    usuario = personal[:6] if personal else buscar_por_correo(correo)
 
     if usuario is None:
         return {"error": "Credenciales incorrectas"}, 401
@@ -101,13 +107,6 @@ def iniciar_sesion(datos):
     if not correcta:
         return {"error": "Credenciales incorrectas"}, 401
 
-    return {
-        "mensaje": "Sesión iniciada",
-        "token": generar_token(id_usuario, rol),
-        "usuario": {
-            "id_usuario": id_usuario,
-            "nombre_usuario": nombre,
-            "correo": email,
-            "rol": rol
-        }
-    }, 200
+    if rol != "Cliente" and not personal:
+        return {"error": "Ingresa tu código de personal"}, 401
+    return emitir(email, "login", {"id_usuario": id_usuario, "rol": rol})

@@ -1,7 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import EvidenciasReclamo from "../components/EvidenciasReclamo";
+import Paginacion from "../components/Paginacion";
+import HistorialReclamo from "../components/HistorialReclamo";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import "../styles/reclamos.css";
 
-const API = "http://127.0.0.1:5000/api";
+import { API_URL as API } from "../api";
 
 type Reclamo = {
   id_reclamo: number;
@@ -25,6 +28,7 @@ interface Props {
 }
 
 export default function Reclamos({ token, volver }: Props) {
+  const [pagina, setPagina] = useState(1);
   const [reclamos, setReclamos] = useState<Reclamo[]>([]);
   const [juegos, setJuegos] = useState<Juego[]>([]);
 
@@ -36,7 +40,7 @@ export default function Reclamos({ token, volver }: Props) {
   const [mensaje, setMensaje] = useState("");
   const [guardando, setGuardando] = useState(false);
 
-  async function cargar() {
+  const cargar = useCallback(async () => {
     try {
       const [respuestaReclamos, respuestaBiblioteca] =
         await Promise.all([
@@ -73,11 +77,13 @@ export default function Reclamos({ token, volver }: Props) {
           : "Error de conexión"
       );
     }
-  }
+  }, [token]);
 
   useEffect(() => {
-    void cargar();
-  }, [token]);
+    let activo = true;
+    void Promise.resolve().then(() => { if (activo) return cargar(); });
+    return () => { activo = false; };
+  }, [cargar]);
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -229,7 +235,8 @@ export default function Reclamos({ token, volver }: Props) {
         <p>Aún no tienes reclamos registrados.</p>
       ) : (
         <div className="reclamos-lista">
-          {reclamos.map((reclamo) => (
+          <Paginacion pagina={pagina} hayMas={reclamos.length > pagina * 10} cambiar={setPagina} />
+          {reclamos.slice((pagina - 1) * 10, pagina * 10).map((reclamo) => (
             <article
               className="reclamos-panel"
               key={reclamo.id_reclamo}
@@ -253,6 +260,9 @@ export default function Reclamos({ token, volver }: Props) {
               </p>
 
               <p>{reclamo.descripcion}</p>
+
+              <HistorialReclamo id={reclamo.id_reclamo} token={token} />
+              <EvidenciasReclamo id={reclamo.id_reclamo} token={token} editable />
 
               {reclamo.respuesta_soporte && (
                 <div className="reclamos-respuesta">

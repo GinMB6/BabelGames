@@ -23,8 +23,18 @@ def listar_videojuegos():
                       AND LOWER(rm.tipo_recurso) = 'portada'
                     ORDER BY rm.orden, rm.id_recurso
                     LIMIT 1
-                )
+                ),
+                ARRAY(SELECT c.nombre_ctg FROM Videojuego_Categoria vc JOIN Categoria c USING(id_categoria)
+                      WHERE vc.id_videojuego=v.id_videojuego ORDER BY c.nombre_ctg),
+                COALESCE((SELECT AVG(puntuacion) FROM Valoracion va WHERE va.id_videojuego=v.id_videojuego),0),
+                (SELECT COUNT(*) FROM Detalle_Compra d JOIN Compra co USING(id_compra)
+                 WHERE d.id_videojuego=v.id_videojuego AND co.estado='Completada' AND d.precio_unitario>0),
+                ARRAY(SELECT e.nombre_etq FROM Videojuego_Etiqueta ve JOIN Etiqueta e USING(id_etiqueta)
+                      WHERE ve.id_videojuego=v.id_videojuego ORDER BY e.nombre_etq),
+                (SELECT ruta_archivo FROM Recurso_Multimedia rm WHERE rm.id_videojuego=v.id_videojuego
+                 AND LOWER(rm.tipo_recurso)='banner' ORDER BY rm.orden,rm.id_recurso LIMIT 1)
             FROM Videojuego v
+            WHERE v.visible
             ORDER BY v.id_videojuego;
         """)
         return cursor.fetchall()

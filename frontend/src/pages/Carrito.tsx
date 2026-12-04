@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Checkout from "./Checkout";
 
 interface Producto {
@@ -17,12 +17,13 @@ interface Props {
 }
 
 interface CompraRealizada {
+  correo_enviado: boolean;
   id_compra: number;
   total: number;
   cantidad: number;
 }
 
-const API_URL = "http://127.0.0.1:5000/api";
+import { API_URL, descargarComprobante } from "../api";
 
 function Carrito({
   token,
@@ -37,7 +38,7 @@ function Carrito({
   const [mostrarCheckout, setMostrarCheckout] = useState(false);
   const [compra, setCompra] = useState<CompraRealizada | null>(null);
 
-  async function cargarCarrito(signal?: AbortSignal) {
+  const cargarCarrito = useCallback(async (signal?: AbortSignal) => {
     const respuesta = await fetch(
       `${API_URL}/carrito`,
       {
@@ -60,12 +61,12 @@ function Carrito({
       setProductos(datos.productos);
       setTotal(datos.total);
     }
-  }
+  }, [token]);
 
   useEffect(() => {
     const controlador = new AbortController();
 
-    cargarCarrito(controlador.signal)
+    Promise.resolve().then(() => cargarCarrito(controlador.signal))
       .catch((err) => {
         if (!controlador.signal.aborted) {
           setError(
@@ -82,7 +83,7 @@ function Carrito({
       });
 
     return () => controlador.abort();
-  }, [token]);
+  }, [cargarCarrito]);
 
   async function eliminar(id: number) {
     if (eliminando !== null) return;
@@ -157,6 +158,13 @@ function Carrito({
               Tarjeta ficticia
             </p>
           </div>
+
+          <p role="status">{compra.correo_enviado ? "Enviamos la confirmación a tu correo."
+            : "No se pudo enviar el correo de confirmación. Tu comprobante está disponible."}</p>
+          <button type="button" className="btn-cancelar-compra" onClick={() => {
+            descargarComprobante(compra.id_compra, token).catch((err: Error) => setError(err.message));
+          }}>Descargar comprobante PDF</button>
+          {error && <p role="alert">{error}</p>}
 
           <p className="compra-aclaracion">
             Comprobante de demostración académica.

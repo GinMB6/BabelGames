@@ -10,7 +10,7 @@ TARJETAS_PRUEBA = {
 }
 
 
-def procesar_compra_simulada(id_usuario, escenario):
+def procesar_compra_simulada(id_usuario, escenario, carrito_verificado=None):
     if escenario not in TARJETAS_PRUEBA:
         return {"estado": "tarjeta_invalida"}
 
@@ -57,7 +57,7 @@ def procesar_compra_simulada(id_usuario, escenario):
                     v.id_videojuego,
                     v.nombre,
                     v.precio,
-                    v.es_gratuito
+                    v.es_gratuito, v.visible
                 FROM Detalle_Carrito dc
                 JOIN Videojuego v
                     ON v.id_videojuego = dc.id_videojuego
@@ -72,6 +72,14 @@ def procesar_compra_simulada(id_usuario, escenario):
             if not productos:
                 conexion.rollback()
                 return {"estado": "vacio"}
+
+            if carrito_verificado is not None and carrito_verificado != [
+                [id_juego, str(precio)] for id_juego, _, precio, _, _ in productos
+            ]:
+                return {"estado": "carrito_cambio"}
+
+            if not all(producto[4] for producto in productos):
+                return {"estado": "carrito_cambio"}
 
             ids = [producto[0] for producto in productos]
 
@@ -101,7 +109,7 @@ def procesar_compra_simulada(id_usuario, escenario):
             # su propio flujo, sin tarjeta.
             if any(
                 gratuito or precio <= 0
-                for _, _, precio, gratuito in productos
+                for _, _, precio, gratuito, _ in productos
             ):
                 conexion.rollback()
                 return {"estado": "contiene_gratuitos"}
@@ -127,7 +135,7 @@ def procesar_compra_simulada(id_usuario, escenario):
 
             id_compra = cursor.fetchone()[0]
 
-            for id_juego, _, precio, _ in productos:
+            for id_juego, _, precio, _, _ in productos:
                 cursor.execute(
                     """
                     INSERT INTO Detalle_Compra (
@@ -178,7 +186,7 @@ def procesar_compra_simulada(id_usuario, escenario):
 
             # Solo una simulación aprobada
             # habilita los juegos en la biblioteca.
-            for id_juego, _, _, _ in productos:
+            for id_juego, _, _, _, _ in productos:
                 cursor.execute(
                     """
                     INSERT INTO Biblioteca (

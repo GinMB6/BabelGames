@@ -366,3 +366,28 @@ button:hover,
     padding: 40px 5%;
   }
 }
+
+.panel-destacados { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: repeat(2, minmax(100px, 15vw)); gap: 14px; }
+.panel-destacados button { position: relative; overflow: hidden; padding: 0; border: 1px solid #454045; border-radius: 12px; background: linear-gradient(130deg, #3e1119, #19171b); color: white; cursor: pointer; text-align: left; }
+.panel-destacados button:first-child { grid-row: span 2; }
+.panel-destacados img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.panel-destacados strong { position: absolute; inset: auto 0 0; padding: 24px 15px 12px; background: linear-gradient(transparent, #080809f5); }
+.franja-juegos { display: grid; grid-auto-columns: minmax(230px, 27%); grid-auto-flow: column; overflow-x: auto; gap: 14px; padding: 10px 3px 14px; }
+.filtros-catalogo, .gestion-nav, .gestion-encabezado, .paginacion { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 16px; }
+.gestion-encabezado { justify-content: space-between; }
+.filtros-catalogo label { display: grid; gap: 5px; }
+.filtros-catalogo select, .filtros-catalogo input, .auth-formulario select, .auth-formulario textarea { background: #1c1a1f; color: #fff; padding: 10px; border: 1px solid #5c555c; border-radius: 6px; }
+.paginacion button, .gestion-nav button, .gestion-encabezado button, .tabla-gestion button, .support-panel > button { border: 1px solid #665860; border-radius: 6px; padding: 8px 12px; color: white; background: #232026; cursor: pointer; }
+.paginacion button:disabled { opacity: .45; cursor: default; }
+.gestion-nav button[aria-pressed="true"] { background: #b71128; border-color: #b71128; }
+.gestion-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.barra-gestion { display: grid; grid-template-columns: 1fr 2fr auto; align-items: center; gap: 8px; padding: 8px 0; }
+.barra-gestion meter { width: 100%; }
+.tabla-scroll { overflow-x: auto; }
+.tabla-gestion { width: 100%; border-collapse: collapse; }
+.tabla-gestion th, .tabla-gestion td { border-bottom: 1px solid #403840; padding: 10px; text-align: left; }
+.formulario-catalogo { max-width: 700px; }
+@media (max-width: 550px) {
+  .panel-destacados { grid-template-columns: 1fr 1fr; grid-template-rows: 165px 110px; }
+  .panel-destacados button:first-child { grid-column: span 2; grid-row: auto; }
+}
