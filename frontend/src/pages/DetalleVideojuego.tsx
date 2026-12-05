@@ -1,3 +1,4 @@
+import Hls from "hls.js";
 import { api } from "../api";
 
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +24,11 @@ interface VideojuegoDetalle {
   es_gratuito: boolean;
   portada: string | null;
   banner: string | null;
+  multimedia?: {
+    tipo_recurso: string;
+    ruta_archivo: string;
+    orden?: number;
+  }[];
   requisitos_minimos: Requisitos;
   requisitos_recomendados: Requisitos;
 }
@@ -67,6 +73,59 @@ function Imagen({
       alt={alt}
       onError={() => setImagenFallida(src)}
     />
+  );
+}
+
+// Reproduce HLS de Steam o un archivo de vídeo directo.
+function Reproductor({ url, poster, onError }: {
+  url: string;
+  poster?: string;
+  onError: () => void;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const errorRef = useRef(onError);
+  useEffect(() => { errorRef.current = onError; }, [onError]);
+
+  useEffect(() => {
+    const elemento = ref.current;
+    if (!elemento) return;
+    let hls: Hls | undefined;
+    const reproducir = () => { void elemento.play().catch(() => {}); };
+    const esHls = /\.m3u8(?:[?#]|$)/i.test(url);
+    if (esHls && Hls.isSupported()) {
+      hls = new Hls();
+      hls.on(Hls.Events.ERROR, (_evento, datos) => {
+        if (datos.fatal) errorRef.current();
+      });
+      hls.on(Hls.Events.MANIFEST_PARSED, reproducir);
+      hls.loadSource(url);
+      hls.attachMedia(elemento);
+    } else if (!esHls || elemento.canPlayType("application/vnd.apple.mpegurl")) {
+      elemento.src = url;
+      reproducir();
+    } else {
+      errorRef.current();
+    }
+    return () => {
+      hls?.destroy();
+      elemento.pause();
+      elemento.removeAttribute("src");
+      elemento.load();
+    };
+  }, [url]);
+
+  return <video ref={ref} className="detalle-banner detalle-video" poster={poster}
+    controls autoPlay muted playsInline onError={onError} />;
+}
+
+function BannerMultimedia({ juego }: { juego: VideojuegoDetalle }) {
+  const [fallido, setFallido] = useState(false);
+  const video = juego.multimedia?.find(r => r.tipo_recurso === "video");
+  return video && !fallido ? (
+    <Reproductor url={video.ruta_archivo} poster={juego.banner ?? undefined}
+      onError={() => setFallido(true)} />
+  ) : (
+    <Imagen src={juego.banner} alt={`Banner de ${juego.nombre}`} className="detalle-banner" />
   );
 }
 
@@ -348,12 +407,22 @@ function DetalleVideojuego({
         <>
           <h1>{juego.nombre}</h1>
 
-          <Imagen
-            key={`banner-${juego.id_videojuego}`}
-            src={juego.banner}
-            alt={`Banner de ${juego.nombre}`}
-            className="detalle-banner"
-          />
+          <BannerMultimedia key={juego.id_videojuego} juego={juego} />
+
+          {/* Capturas del videojuego */}
+          <div className="detalle-capturas">
+            {juego.multimedia
+              ?.filter((recurso) => recurso.tipo_recurso === "captura")
+              .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+              .map((recurso, indice) => (
+                <Imagen
+                  key={recurso.ruta_archivo}
+                  src={recurso.ruta_archivo}
+                  alt={`Captura ${indice + 1} de ${juego.nombre}`}
+                  className="detalle-captura"
+                />
+              ))}
+          </div>
 
           <div className="detalle-columnas">
             <div>

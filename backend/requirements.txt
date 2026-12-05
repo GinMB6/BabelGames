@@ -8,3 +8,6 @@ PyJWT==2.10.1
 
 reportlab>=4,<5
 gunicorn>=23,<24
+
+pandas>=2.2,<3.0
+numpy>=1.26,<3.0
