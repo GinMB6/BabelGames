@@ -24,6 +24,8 @@ type Resumen = {
   ventas: Serie;
   reclamos: Serie;
   cuentas: Serie;
+  total_videojuegos: number;
+  total_ventas: number;
 };
 
 // Los colores se administran desde el archivo CSS.
@@ -125,9 +127,10 @@ export default function EstadisticasAdmin({
         </article>
 
         <article className="admin-indicador">
-          <span>Reclamos registrados</span>
-          <strong>{sumar(datos.reclamos)}</strong>
-          <small>Todos los estados</small>
+          <span>Videojuegos</span><strong>{datos.total_videojuegos}</strong><small>Catálogo registrado</small>
+        </article>
+        <article className="admin-indicador">
+          <span>Ventas</span><strong>{datos.total_ventas}</strong><small>Compras completadas</small>
         </article>
 
       </div>

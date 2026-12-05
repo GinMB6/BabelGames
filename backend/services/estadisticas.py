@@ -90,9 +90,13 @@ def obtener_estadisticas():
         ORDER BY 1
     """)
 
+    totales = consultar("""SELECT (SELECT count(*) FROM Videojuego) AS total_videojuegos,
+        (SELECT count(*) FROM Compra WHERE estado = 'Completada') AS total_ventas""")[0]
+
     # Devolvemos los resultados para los gráficos del frontend.
     return {
         "ventas": ventas_mensuales.to_dict(orient="records"),
         "reclamos": resumen_reclamos.to_dict(orient="records"),
-        "cuentas": cuentas
+        "cuentas": cuentas,
+        **totales
     }

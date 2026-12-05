@@ -1,5 +1,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
+import logo from "../assets/logos/LogoBabel.png";
+import "../styles/admin.css";
 import { api } from "../api";
 import RegistroPaginado from "../components/RegistroPaginado";
 import EstadisticasAdmin from "../components/EstadisticasAdmin";
@@ -10,6 +12,8 @@ type Resumen = {
   ventas: Serie;
   reclamos: Serie;
   cuentas: Serie;
+  total_videojuegos: number;
+  total_ventas: number;
 };
 
 type Juego = Record<string, string | number | boolean | null> & {
@@ -61,7 +65,7 @@ function EditorCatalogo({ id, juego, token, guardar }: {
         .map((valor) => valor.trim())
         .filter(Boolean);
 
-    const recursos = ["portada", "banner", "captura"].flatMap(
+    const recursos = ["portada", "banner", "captura", "video"].flatMap(
       (tipo_recurso) =>
         dividir(tipo_recurso, "\n").map((ruta_archivo) => ({
           tipo_recurso,
@@ -150,9 +154,9 @@ function EditorCatalogo({ id, juego, token, guardar }: {
         />
       </label>
 
-      {["portada", "banner", "captura"].map((tipo) => (
+      {["portada", "banner", "captura", "video"].map((tipo) => (
         <label key={tipo}>
-          {tipo} (una URL de imagen por línea)
+          {tipo} (una URL por línea)
 
           <textarea
             name={tipo}
@@ -270,35 +274,26 @@ export default function AdminDashboard({
   return (
     <main className="admin-pagina">
 
-      {/* Encabezado del administrador */}
-      <header className="gestion-encabezado">
-        <h1>Administración</h1>
-        <button onClick={salir}>Cerrar sesión</button>
-      </header>
-
-      {/* Menú de navegación */}
-      <nav className="gestion-nav">
-        {[
-          "Resumen",
-          "Personal",
-          "Catálogo",
-          "Ventas",
-          "Auditoría"
-        ].map((nombre) => (
-          <button
-            type="button"
-            aria-pressed={seccion === nombre}
-            key={nombre}
-            onClick={() => {
-              setSeccion(nombre);
-              setMensaje("");
-              setError("");
-            }}
-          >
-            {nombre}
-          </button>
-        ))}
-      </nav>
+      <aside className="admin-sidebar">
+        <img className="admin-logo" src={logo} alt="BabelGames" />
+        <p className="admin-etiqueta">ADMINISTRACIÓN</p>
+        <nav aria-label="Administración">
+          {[["Resumen", "Estadísticas", "▦"], ["Personal", "Personal", "♙"],
+            ["Clientes", "Clientes", "♧"], ["Catálogo", "Videojuegos", "◇"],
+            ["Ventas", "Ventas", "▤"], ["Auditoría", "Auditoría", "☷"]].map(([nombre, titulo, icono]) => (
+            <button type="button" key={nombre} aria-pressed={seccion === nombre}
+              onClick={() => { setSeccion(nombre); setMensaje(""); setError(""); }}>
+              <span aria-hidden="true">{icono}</span>{titulo}
+            </button>
+          ))}
+        </nav>
+        <button className="admin-salir" onClick={salir}>Cerrar sesión</button>
+      </aside>
+      <div className="admin-contenido">
+        <header className="admin-cabecera">
+          <p className="admin-etiqueta">BABELGAMES · ADMINISTRADOR</p>
+          <h1>{seccion === "Resumen" ? "Panel de administración" : seccion === "Catálogo" ? "Videojuegos" : seccion}</h1>
+        </header>
 
       {error && <p role="alert">{error}</p>}
       {mensaje && <p role="status">{mensaje}</p>}
@@ -314,7 +309,7 @@ export default function AdminDashboard({
 
       {/* Gestión de personal */}
       {seccion === "Personal" && (
-        <section className="support-panel">
+        <section className="admin-panel">
           <h2>Alta de personal</h2>
 
           <form className="auth-formulario" onSubmit={crear}>
@@ -368,9 +363,16 @@ export default function AdminDashboard({
         </section>
       )}
 
+      {seccion === "Clientes" && (
+        <section className="admin-panel">
+          <h2>Directorio de clientes</h2>
+          <RegistroPaginado key="clientes" ruta="/admin/clientes" token={token} buscador
+            columnas={[["id_usuario", "ID"], ["nombre_usuario", "Cliente"], ["correo", "Correo"], ["estado_cuenta", "Cuenta activa"]]} />
+        </section>
+      )}
       {/* Gestión del catálogo */}
       {seccion === "Catálogo" && (
-        <section className="support-panel">
+        <section className="admin-panel">
 
           <button
             type="button"
@@ -447,6 +449,7 @@ export default function AdminDashboard({
         />
       )}
 
+      </div>
     </main>
   );
 }

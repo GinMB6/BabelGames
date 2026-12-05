@@ -135,3 +135,18 @@ def personal():
         FROM Usuario JOIN Rol USING(id_rol) WHERE nombre_rol IN ('Soporte','Administrador')
         ORDER BY id_usuario DESC
     """)
+
+
+@gestion_bp.get("/admin/clientes")
+@requiere_rol("Administrador")
+def clientes_admin():
+    buscar = request.args.get("buscar", "").strip()[:254]
+    return paginado("""
+        SELECT u.id_usuario,u.nombre_usuario,u.correo,u.estado_cuenta,u.fecha_registro
+        FROM Usuario u JOIN Rol r USING(id_rol)
+        WHERE r.nombre_rol='Cliente'
+          AND (%s = '' OR strpos(lower(u.nombre_usuario), lower(%s)) > 0
+               OR strpos(lower(u.correo), lower(%s)) > 0
+               OR u.id_usuario::text = %s)
+        ORDER BY u.id_usuario DESC
+    """, (buscar, buscar, buscar, buscar))

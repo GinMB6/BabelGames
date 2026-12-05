@@ -1,0 +1,20 @@
+.vista-previa-juego { padding:0; border:1px solid #4a292c; border-radius:16px; background:#181818; color:#fff; width:min(740px,92vw); max-height:90vh; overflow:auto; box-shadow:0 20px 80px #000b; margin:auto; }
+.vista-previa-juego::backdrop { background:rgba(0,0,0,.82); backdrop-filter:blur(5px); }
+.vista-previa-contenido { position:relative; }
+.vista-previa-cerrar { position:absolute; z-index:2; top:12px; right:12px; width:36px; height:36px; border:1px solid #777; border-radius:50%; background:#080808cc; color:#fff; font-size:26px; cursor:pointer; }
+.vista-previa-media { position:relative; aspect-ratio:16/9; background:#000; display:grid; place-items:center; }
+.vista-previa-media video,.vista-previa-media img { width:100%; height:100%; object-fit:contain; display:block; }
+.vista-previa-cargando { position:absolute; bottom:12px; left:12px; background:#000b; padding:8px; border-radius:6px; }
+.vista-previa-info { padding:24px; }
+.vista-previa-etiqueta { color:#ff2836; font-size:12px; letter-spacing:2px; }
+.vista-previa-info h2 { margin:12px 0; font-size:28px; }
+.vista-previa-info p { color:#ccc; line-height:1.6; }
+.vista-previa-generos { font-size:13px; }
+.vista-previa-pie { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #333; padding-top:18px; }
+.vista-previa-pie strong { font-size:22px; }
+.vista-previa-pie button { background:#e50914; color:#fff; border:0; border-radius:8px; padding:12px 20px; font-weight:700; cursor:pointer; }
+.vista-previa-pie button:hover,.vista-previa-cerrar:hover { background:#b71128; }
+.panel-destacados button { animation:destacado-aparece .45s ease; }
+.panel-destacados button:hover { border-color:#e50914; }
+@keyframes destacado-aparece { from { opacity:.35; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .panel-destacados button { animation:none; } }

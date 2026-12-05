@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import VideojuegoCard, { type Videojuego } from "../components/VideojuegoCard";
 import Paginacion from "../components/Paginacion";
 import { api } from "../api";
+import VistaPreviaJuego from "../components/VistaPreviaJuego";
 
 interface Props {
   videojuegos: Videojuego[];
@@ -93,6 +94,8 @@ function Carrusel({ juegos, verDetalle }: {
 }
 
 export default function Inicio({ videojuegos, busqueda, cargando, error, token, verDetalle }: Props) {
+  const [turno, setTurno] = useState(0);
+  const [vistaPrevia, setVistaPrevia] = useState<Videojuego | null>(null);
   const [genero, setGenero] = useState("");
   const [precio, setPrecio] = useState("");
   const [valoracion, setValoracion] = useState("0");
@@ -124,7 +127,19 @@ export default function Inicio({ videojuegos, busqueda, cargando, error, token, 
   ).sort((a, b) => orden === "precio-asc" ? a.precio - b.precio :
     orden === "precio-desc" ? b.precio - a.precio : (b.popularidad ?? 0) - (a.popularidad ?? 0));
   const explorando = Boolean(busqueda.trim() || genero || precio || Number(valoracion));
-  const destacados = [...populares].sort((a, b) => Number(Boolean(b.banner || b.portada)) - Number(Boolean(a.banner || a.portada))).slice(0, 3);
+  const candidatos = [...populares].sort((a, b) => Number(Boolean(b.banner || b.portada)) - Number(Boolean(a.banner || a.portada)));
+  const cantidadDestacados = candidatos.length;
+  const destacados = Array.from({ length: Math.min(3, cantidadDestacados) }, (_, i) =>
+    candidatos[(turno + i) % cantidadDestacados]);
+
+  // Rotamos los destacados mientras no haya una vista previa abierta.
+  useEffect(() => {
+    if (explorando || vistaPrevia || cantidadDestacados <= 3) return;
+    const intervalo = window.setInterval(() => {
+      setTurno(actual => (actual + 3) % cantidadDestacados);
+    }, 60000);
+    return () => window.clearInterval(intervalo);
+  }, [explorando, vistaPrevia, cantidadDestacados]);
 
 function franja(titulo: string, juegos: Videojuego[]) {
   return (
@@ -140,7 +155,7 @@ function franja(titulo: string, juegos: Videojuego[]) {
       <h1>Destacados</h1>
       <div className="panel-destacados">
         {destacados.map((juego) => <button key={juego.id_videojuego}
-          type="button" onClick={() => verDetalle(juego.id_videojuego)}>
+          type="button" onClick={() => setVistaPrevia(juego)}>
           {(juego.banner || juego.portada) && <img src={(juego.banner || juego.portada)!} alt="" />}
           <strong>{juego.nombre}</strong>
         </button>)}
@@ -180,5 +195,7 @@ function franja(titulo: string, juegos: Videojuego[]) {
       {populares.some((juego) => juego.popularidad) && franja("Más vendidos", populares.filter((juego) => juego.popularidad).slice(0, 8))}
       {generos.map((g) => franja(g, populares.filter((juego) => juego.generos?.includes(g)).slice(0, 8)))}
     </>}
+    {vistaPrevia && <VistaPreviaJuego key={vistaPrevia.id_videojuego} juego={vistaPrevia}
+      cerrar={() => setVistaPrevia(null)} verDetalle={id => { setVistaPrevia(null); verDetalle(id); }} />}
   </main>;
 }

@@ -260,9 +260,18 @@ function Checkout({
               <input value={codigo} onChange={(e) => setCodigo(e.target.value)} inputMode="numeric"
                 autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
             </label>
-            <button type="button" disabled={procesando} onClick={() => { setVerificacion(""); setCodigo(""); setError(""); }}>
-              Solicitar otro código
-            </button>
+            <button
+             type="button"
+             className="btn-reenviar-codigo"
+             disabled={procesando}
+             onClick={() => {
+              setVerificacion("");
+              setCodigo("");
+              setError("");
+            }}
+            >
+             Solicitar otro código
+          </button>
           </div>}
 
           <div className="checkout-tarjetas-prueba">
