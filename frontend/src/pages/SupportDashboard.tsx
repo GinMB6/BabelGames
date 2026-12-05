@@ -1,3 +1,4 @@
+import logoBabel from "../assets/logos/LogoBabel.png";
 import EvidenciasReclamo from "../components/EvidenciasReclamo";
 import HistorialReclamo from "../components/HistorialReclamo";
 import Paginacion from "../components/Paginacion";
@@ -100,7 +101,7 @@ export default function SupportDashboard({
   }
 
   async function guardar() {
-    if (seleccionado === null) return;
+    if (seleccionado === null || actual?.estado === "Cerrado") return;
 
     setGuardando(true);
     setError("");
@@ -158,24 +159,47 @@ export default function SupportDashboard({
 
   return (
     <main className="support-pagina">
+      <aside className="support-sidebar">
+        <img src={logoBabel} alt="BabelGames" className="support-logo" />
+        <p className="support-etiqueta">SOPORTE</p>
+        <nav aria-label="Menú de soporte">
+          <button type="button" className={!verClientes ? "activo" : ""} onClick={() => setVerClientes(false)}>◈ &nbsp; Panel de atención</button>
+          <button type="button" className={verClientes ? "activo" : ""} onClick={() => setVerClientes(true)}>♙ &nbsp; Clientes y movimientos</button>
+        </nav>
+        <button type="button" className="support-salir" onClick={salir}>Cerrar sesión</button>
+      </aside>
+      <div className="support-contenido">
       <div className="support-titulo">
         <div>
           <p className="support-etiqueta">
             BABELGAMES · SOPORTE
           </p>
 
-          <h1>Panel de atención</h1>
+          <h1>{verClientes ? "Clientes y movimientos" : "Panel de atención"}</h1>
+          <p className="support-subtitulo">{verClientes ? "Consulta la información y las compras de los clientes." : "Gestiona y da seguimiento a las solicitudes de nuestros usuarios."}</p>
         </div>
 
-        <button type="button" onClick={salir}>
-          Cerrar sesión
-        </button>
+        <span className="support-rol">Soporte</span>
       </div>
 
+      {verClientes ? (
+<section className="support-panel">
+        <h2>Clientes</h2>
+        <RegistroPaginado ruta="/support/usuarios" token={token} buscador seleccionarBusqueda={() => setCliente(null)}
+          columnas={[["id_usuario", "ID"], ["nombre_usuario", "Cliente"], ["correo", "Correo"], ["estado_cuenta", "Cuenta activa"]]}
+          seleccionar={(fila) => setCliente(Number(fila.id_usuario))} />
+        {cliente !== null && <>
+          <h3>Compras del cliente #{cliente}</h3>
+          <RegistroPaginado key={cliente} ruta={`/support/usuarios/${cliente}/movimientos`} token={token}
+            columnas={[["id_compra", "Compra"], ["total", "Total"], ["estado", "Estado"], ["fecha_compra", "Fecha"]]} />
+        </>}
+      </section>
+
+      ) : (<>
       <div className="support-resumen">
         <div>
           <strong>{reclamos.length}</strong>
-          <span>Total</span>
+          <span>Total de solicitudes · página actual</span>
         </div>
 
         <div>
@@ -213,24 +237,6 @@ export default function SupportDashboard({
         </p>
       )}
 
-      <button type="button" aria-expanded={verClientes} onClick={() => setVerClientes((actual) => !actual)}>
-        {verClientes ? "Ocultar clientes" : "Consultar clientes y movimientos"}
-      </button>
-      {verClientes && <section className="support-panel">
-        <h2>Clientes</h2>
-        <RegistroPaginado ruta="/support/usuarios" token={token}
-          columnas={[["nombre_usuario", "Cliente"], ["correo", "Correo"], ["estado_cuenta", "Cuenta activa"]]}
-          seleccionar={(fila) => setCliente(Number(fila.id_usuario))} />
-        {cliente !== null && <>
-          <h3>Compras del cliente #{cliente}</h3>
-          <RegistroPaginado key={cliente} ruta={`/support/usuarios/${cliente}/movimientos`} token={token}
-            columnas={[["id_compra", "Compra"], ["total", "Total"], ["estado", "Estado"], ["fecha_compra", "Fecha"]]} />
-        </>}
-      </section>}
-      {seleccionado !== null && <section className="support-panel" key={seleccionado}>
-        <HistorialReclamo id={seleccionado} token={token} />
-        <EvidenciasReclamo id={seleccionado} token={token} />
-      </section>}
       <div className="support-columnas">
         <section className="support-panel">
           <h2>Solicitudes</h2>
@@ -283,9 +289,11 @@ export default function SupportDashboard({
 
         <section className="support-panel">
           {!actual ? (
-            <p>
-              Selecciona un reclamo para revisarlo.
-            </p>
+            <div className="support-vacio">
+              <img src={logoBabel} alt="" />
+              <h2>Selecciona un reclamo para revisarlo</h2>
+              <p>Aquí podrás ver el detalle, responder y actualizar el estado de la solicitud.</p>
+            </div>
           ) : (
             <>
               <h2>
@@ -311,6 +319,15 @@ export default function SupportDashboard({
                 {actual.descripcion}
               </p>
 
+              {actual.estado === "Cerrado" ? (
+                <div className="support-lectura">
+                  <p><strong>Estado:</strong> Cerrado</p>
+                  <p><strong>Prioridad:</strong> {actual.prioridad}</p>
+                  <strong>Respuesta al cliente</strong>
+                  <p className="support-descripcion">{actual.respuesta_soporte || "Sin respuesta"}</p>
+                  <small>Este reclamo está cerrado y no admite cambios.</small>
+                </div>
+              ) : (<>
               <label>
                 Estado
 
@@ -367,9 +384,16 @@ export default function SupportDashboard({
                   ? "Guardando..."
                   : "Guardar cambios"}
               </button>
+              </>)}
             </>
           )}
         </section>
+      </div>
+      {actual && <section className="support-panel" key={actual.id_reclamo}>
+        <HistorialReclamo id={actual.id_reclamo} token={token} />
+        <EvidenciasReclamo id={actual.id_reclamo} token={token} />
+      </section>}
+      </>)}
       </div>
     </main>
   );

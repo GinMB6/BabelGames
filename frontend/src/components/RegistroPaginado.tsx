@@ -4,12 +4,15 @@ import Paginacion from "./Paginacion";
 
 type Registro = Record<string, string | number | boolean | null>;
 
-export default function RegistroPaginado({ ruta, token, columnas, seleccionar }: {
+export default function RegistroPaginado({ ruta, token, columnas, seleccionar, buscador = false, seleccionarBusqueda }: {
   ruta: string;
   token: string;
   columnas: [string, string][];
+  buscador?: boolean;
+  seleccionarBusqueda?: () => void;
   seleccionar?: (registro: Registro) => void;
 }) {
+  const [busqueda, setBusqueda] = useState("");
   const [pagina, setPagina] = useState(1);
   const [datos, setDatos] = useState<{ registros: Registro[]; hay_mas: boolean } | null>(null);
   const [error, setError] = useState("");
@@ -17,7 +20,7 @@ export default function RegistroPaginado({ ruta, token, columnas, seleccionar }:
   useEffect(() => {
     const controlador = new AbortController();
     api<{ registros: Registro[]; hay_mas: boolean }>(
-      `${ruta}?pagina=${pagina}`, token, { signal: controlador.signal }
+      `${ruta}?pagina=${pagina}${buscador ? `&buscar=${encodeURIComponent(busqueda)}` : ""}`, token, { signal: controlador.signal }
     ).then((resultado) => {
       setDatos(resultado);
       setError("");
@@ -25,11 +28,11 @@ export default function RegistroPaginado({ ruta, token, columnas, seleccionar }:
       if (!controlador.signal.aborted) setError(err.message);
     });
     return () => controlador.abort();
-  }, [ruta, pagina, token]);
+  }, [ruta, pagina, token, busqueda, buscador]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!datos) return <p role="status">Cargando…</p>;
   return <>
+    {buscador && <input className="support-busqueda" aria-label="Buscar clientes" placeholder="Buscar por nombre, correo o ID..." value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); setDatos(null); seleccionarBusqueda?.(); }} />}
+    {error ? <p role="alert">{error}</p> : !datos ? <p role="status">Cargando…</p> : <>
     {datos.registros.length ? <div className="tabla-scroll"><table className="tabla-gestion">
       <thead><tr>{columnas.map(([clave, titulo]) => <th key={clave} scope="col">{titulo}</th>)}
         {seleccionar && <th scope="col">Acción</th>}</tr></thead>
@@ -40,5 +43,6 @@ export default function RegistroPaginado({ ruta, token, columnas, seleccionar }:
       </tr>)}</tbody>
     </table></div> : <p>No hay registros.</p>}
     <Paginacion pagina={pagina} hayMas={datos.hay_mas} cambiar={setPagina} />
+    </>}
   </>;
 }

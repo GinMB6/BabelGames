@@ -367,6 +367,70 @@ button:hover,
   }
 }
 
+/* Carruseles con flechas superpuestas */
+
+.carrusel-contenedor {
+    position: relative;
+}
+
+.franja-juegos {
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+}
+
+.franja-juegos::-webkit-scrollbar {
+    display: none;
+}
+
+.carrusel-flecha {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+
+    width: 48px;
+    height: 85px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+
+    color: white;
+    font-size: 48px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+
+    transition: background 0.2s ease;
+}
+
+.carrusel-izquierda {
+    left: 0;
+}
+
+.carrusel-derecha {
+    right: 0;
+}
+
+.carrusel-flecha:hover {
+    background: rgba(229, 9, 20, 0.8);
+}
+
+.carrusel-flecha:focus-visible {
+    outline: 2px solid #e50914;
+}
+
+@media (max-width: 768px) {
+    .carrusel-flecha {
+        width: 35px;
+        height: 65px;
+        font-size: 36px;
+    }
+}
+
 .panel-destacados { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: repeat(2, minmax(100px, 15vw)); gap: 14px; }
 .panel-destacados button { position: relative; overflow: hidden; padding: 0; border: 1px solid #454045; border-radius: 12px; background: linear-gradient(130deg, #3e1119, #19171b); color: white; cursor: pointer; text-align: left; }
 .panel-destacados button:first-child { grid-row: span 2; }

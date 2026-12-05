@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import VideojuegoCard, { type Videojuego } from "../components/VideojuegoCard";
 import Paginacion from "../components/Paginacion";
 import { api } from "../api";
@@ -13,6 +13,84 @@ interface Props {
 }
 
 const POR_PAGINA = 12;
+
+function Carrusel({ juegos, verDetalle }: {
+  juegos: Videojuego[];
+  verDetalle: (id: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [izquierda, setIzquierda] = useState(false);
+  const [derecha, setDerecha] = useState(false);
+
+  useEffect(() => {
+    const elemento = ref.current;
+    if (!elemento) return;
+
+    function actualizar() {
+      if (!elemento) return;
+
+      setIzquierda(elemento.scrollLeft > 2);
+      setDerecha(
+        elemento.scrollLeft + elemento.clientWidth
+        < elemento.scrollWidth - 2
+      );
+    }
+
+    actualizar();
+
+    elemento.addEventListener("scroll", actualizar);
+    const observer = new ResizeObserver(actualizar);
+    observer.observe(elemento);
+
+    return () => {
+      elemento.removeEventListener("scroll", actualizar);
+      observer.disconnect();
+    };
+  }, [juegos]);
+
+  function mover(direccion: number) {
+    ref.current?.scrollBy({
+      left: direccion * ref.current.clientWidth * 0.8,
+      behavior: "smooth"
+    });
+  }
+
+  return (
+    <div className="carrusel-contenedor">
+      <div className="franja-juegos" ref={ref}>
+        {juegos.map((juego) => (
+          <VideojuegoCard
+            key={juego.id_videojuego}
+            videojuego={juego}
+            verDetalle={verDetalle}
+          />
+        ))}
+      </div>
+
+      {izquierda && (
+        <button
+          type="button"
+          className="carrusel-flecha carrusel-izquierda"
+          aria-label="Anterior"
+          onClick={() => mover(-1)}
+        >
+          ‹
+        </button>
+      )}
+
+      {derecha && (
+        <button
+          type="button"
+          className="carrusel-flecha carrusel-derecha"
+          aria-label="Siguiente"
+          onClick={() => mover(1)}
+        >
+          ›
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function Inicio({ videojuegos, busqueda, cargando, error, token, verDetalle }: Props) {
   const [genero, setGenero] = useState("");
@@ -48,14 +126,14 @@ export default function Inicio({ videojuegos, busqueda, cargando, error, token, 
   const explorando = Boolean(busqueda.trim() || genero || precio || Number(valoracion));
   const destacados = [...populares].sort((a, b) => Number(Boolean(b.banner || b.portada)) - Number(Boolean(a.banner || a.portada))).slice(0, 3);
 
-  function franja(titulo: string, juegos: Videojuego[]) {
-    return <section className="tienda" key={titulo}>
+function franja(titulo: string, juegos: Videojuego[]) {
+  return (
+    <section className="tienda" key={titulo}>
       <h2>{titulo}</h2>
-      <div className="franja-juegos">
-        {juegos.map((juego) => <VideojuegoCard key={juego.id_videojuego} videojuego={juego} verDetalle={verDetalle} />)}
-      </div>
-    </section>;
-  }
+      <Carrusel juegos={juegos} verDetalle={verDetalle} />
+    </section>
+  );
+}
 
   return <main id="inicio">
     {!explorando && destacados.length > 0 && <section className="tienda">

@@ -65,11 +65,16 @@ def alta_personal():
 @gestion_bp.get("/support/usuarios")
 @requiere_rol("Soporte")
 def usuarios():
+    buscar = request.args.get("buscar", "").strip()[:254]
     return paginado("""
         SELECT u.id_usuario,u.nombre_usuario,u.correo,u.estado_cuenta,u.fecha_registro
         FROM Usuario u JOIN Rol r USING(id_rol)
-        WHERE r.nombre_rol='Cliente' ORDER BY u.id_usuario DESC
-    """)
+        WHERE r.nombre_rol='Cliente'
+          AND (%s = '' OR strpos(lower(u.nombre_usuario), lower(%s)) > 0
+               OR strpos(lower(u.correo), lower(%s)) > 0
+               OR u.id_usuario::text = %s)
+        ORDER BY u.id_usuario DESC
+    """, (buscar, buscar, buscar, buscar))
 
 
 @gestion_bp.get("/support/usuarios/<int:id_usuario>/movimientos")

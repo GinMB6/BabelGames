@@ -172,3 +172,25 @@
     padding: 18px;
   }
 }
+
+.admin-pagina {
+    display: block;
+    width: 100%;
+    min-height: 100vh;
+    padding: 36px;
+    box-sizing: border-box;
+    background: #080808;
+    color: #ffffff;
+}
+
+.admin-pagina .admin-estadisticas {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-pagina .support-panel {
+    background: #181818;
+    border: 1px solid #292929;
+    border-radius: 14px;
+    padding: 24px;
+}

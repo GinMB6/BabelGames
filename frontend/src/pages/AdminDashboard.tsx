@@ -268,7 +268,7 @@ export default function AdminDashboard({
   }
 
   return (
-    <main className="support-pagina">
+    <main className="admin-pagina">
 
       {/* Encabezado del administrador */}
       <header className="gestion-encabezado">

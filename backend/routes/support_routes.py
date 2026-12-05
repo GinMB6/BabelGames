@@ -78,6 +78,9 @@ def actualizar(id_reclamo):
         respuesta
     )
 
+    if actualizado == "cerrado":
+        return jsonify(error="El reclamo está cerrado y no admite cambios"), 409
+
     if not actualizado:
         return jsonify({
             "error": "Reclamo no encontrado"

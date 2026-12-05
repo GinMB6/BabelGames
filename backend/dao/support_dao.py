@@ -86,6 +86,10 @@ def actualizar_reclamo_support(
                 conexion.rollback()
                 return False
 
+            if anterior[0] == "Cerrado":
+                conexion.rollback()
+                return "cerrado"
+
             nuevo_estado = (
                 estado if estado is not None
                 else anterior[0]
