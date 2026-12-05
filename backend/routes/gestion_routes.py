@@ -1,5 +1,5 @@
 import re
-
+from services.estadisticas import obtener_estadisticas
 from flask import Blueprint, g, jsonify, request
 from psycopg2.errors import UniqueViolation
 
@@ -23,18 +23,7 @@ def paginado(sql, parametros=(), clave="registros"):
 @gestion_bp.get("/admin/resumen")
 @requiere_rol("Administrador")
 def resumen():
-    ventas = consultar("""
-        SELECT to_char(date_trunc('month',fecha_compra),'YYYY-MM') AS etiqueta,
-               sum(total)::float AS valor FROM Compra
-        WHERE estado='Completada' AND fecha_compra >= date_trunc('month', CURRENT_DATE) - interval '11 months'
-        GROUP BY 1 ORDER BY 1
-    """)
-    reclamos = consultar("SELECT estado AS etiqueta,count(*) AS valor FROM Reclamo GROUP BY 1 ORDER BY 1")
-    cuentas = consultar("""
-        SELECT nombre_rol AS etiqueta,count(id_usuario) AS valor
-        FROM Rol LEFT JOIN Usuario USING(id_rol) GROUP BY 1 ORDER BY 1
-    """)
-    return jsonify(ventas=ventas, reclamos=reclamos, cuentas=cuentas)
+    return jsonify(obtener_estadisticas())
 
 
 @gestion_bp.get("/admin/auditoria")

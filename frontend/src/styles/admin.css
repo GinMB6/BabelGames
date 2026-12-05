@@ -1,0 +1,174 @@
+
+/* Paleta de colores del panel administrativo */
+
+.admin-estadisticas {
+  --admin-fondo: #080808;
+  --admin-panel: #181818;
+  --admin-panel-secundario: #111111;
+  --admin-rojo: #e50914;
+  --admin-rojo-secundario: #b71128;
+  --admin-acento: #ff2836;
+  --admin-borde: #292929;
+  --admin-texto: #ffffff;
+  --admin-texto-secundario: #aaaaaa;
+
+  /* Colores de los gráficos */
+  --grafico-1: #e50914;
+  --grafico-2: #b71128;
+  --grafico-3: #ff6670;
+  --grafico-4: #777777;
+  --grafico-5: #bbbbbb;
+
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: var(--admin-texto);
+}
+
+/* Encabezado del resumen */
+
+.admin-introduccion {
+  border-left: 4px solid var(--admin-rojo);
+  padding-left: 16px;
+}
+
+.admin-introduccion h2 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.admin-introduccion p,
+.admin-grafico p {
+  color: var(--admin-texto-secundario);
+  margin: 5px 0 18px;
+  font-size: 14px;
+}
+
+/* Tarjetas de indicadores */
+
+.admin-indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.admin-indicador {
+  background: linear-gradient(
+    135deg,
+    #211113,
+    var(--admin-panel),
+    var(--admin-panel-secundario)
+  );
+  border: 1px solid var(--admin-borde);
+  border-top: 3px solid var(--admin-rojo);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.admin-indicador:hover {
+  transform: translateY(-3px);
+  border-color: var(--admin-rojo);
+}
+
+.admin-indicador span {
+  color: var(--admin-texto-secundario);
+  font-size: 14px;
+}
+
+.admin-indicador strong {
+  font-size: clamp(24px, 3vw, 34px);
+  color: var(--admin-texto);
+}
+
+.admin-indicador small {
+  color: var(--admin-texto-secundario);
+  font-size: 12px;
+}
+
+/* Contenedores de gráficos */
+
+.admin-grafico {
+  min-width: 0;
+  background: var(--admin-panel);
+  border: 1px solid var(--admin-borde);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.admin-grafico h2 {
+  margin: 0 0 15px;
+  font-size: 19px;
+  color: var(--admin-texto);
+}
+
+.admin-graficos-secundarios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.admin-sin-datos {
+  min-height: 280px;
+  display: grid;
+  place-items: center;
+  color: var(--admin-texto-secundario);
+}
+
+.admin-fuente {
+  color: var(--admin-texto-secundario);
+  font-size: 12px;
+  text-align: right;
+}
+
+/* Estilos de Recharts */
+
+.admin-estadisticas .recharts-legend-item-text {
+  color: var(--admin-texto-secundario) !important;
+}
+
+.admin-estadisticas .recharts-tooltip-label,
+.admin-estadisticas .recharts-tooltip-item {
+  color: var(--admin-texto) !important;
+}
+
+.admin-estadisticas .recharts-default-tooltip {
+  background: var(--admin-panel-secundario) !important;
+  border: 1px solid var(--admin-borde) !important;
+  border-radius: 10px;
+}
+
+.admin-estadisticas .recharts-surface:focus {
+  outline: none;
+}
+
+/* Diseño adaptable */
+
+@media (max-width: 850px) {
+  .admin-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-graficos-secundarios {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 550px) {
+  .admin-indicadores {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-grafico {
+    padding: 15px;
+  }
+
+  .admin-indicador {
+    padding: 18px;
+  }
+}
